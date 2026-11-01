@@ -110,8 +110,8 @@ void Organ::process(float (&out)[PROCESS_SAMPLES_SIZE]) {
     for (const auto &division: divisions) {
         if (!division->process(divisionFrameBuffer, voiceFrameBuffer)) { continue; }
         division->modulate(divisionFrameBuffer, tremulantFrameBuffer);
-        arm_copy_f32(LEFT_BUFFER, out, PROCESS_FRAMES_SIZE);
-        arm_copy_f32(RIGHT_BUFFER, out + PROCESS_FRAMES_SIZE, PROCESS_FRAMES_SIZE);
+        arm_add_f32(out, LEFT_BUFFER, out, PROCESS_FRAMES_SIZE);
+        arm_add_f32(out + PROCESS_FRAMES_SIZE, RIGHT_BUFFER, out + PROCESS_FRAMES_SIZE, PROCESS_FRAMES_SIZE);
     }
 }
 
