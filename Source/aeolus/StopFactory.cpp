@@ -21,9 +21,10 @@
 #include "aeolus/StopFactory.h"
 #include "EngineGlobal.h"
 
-std::vector<std::shared_ptr<RankWave>> StopFactory::getRankWavesFromPipeVar(const nlohmann::json &json, std::function<std::shared_ptr<RankWave>(const std::string &)> stopByName) {
+std::vector<std::shared_ptr<RankWave>>
+StopFactory::getRankWavesFromPipeVar(const nlohmann::json &json, std::function<std::shared_ptr<RankWave>(const std::string &)> stopByName) {
     std::vector<std::shared_ptr<RankWave>> rankWaves;
-    auto addRankWave = [&](const std::string& name) {
+    auto                                   addRankWave = [&](const std::string &name) {
         if (const auto rankWave = stopByName(name)) {
             rankWaves.push_back(rankWave);
         } else {
@@ -31,7 +32,7 @@ std::vector<std::shared_ptr<RankWave>> StopFactory::getRankWavesFromPipeVar(cons
         }
     };
     if (json.is_array()) {
-        for (const auto& i : json) {
+        for (const auto &i : json) {
             addRankWave(i);
         }
     } else {
@@ -41,12 +42,12 @@ std::vector<std::shared_ptr<RankWave>> StopFactory::getRankWavesFromPipeVar(cons
     return rankWaves;
 }
 
-Stop::Type StopFactory::getTypeFromString(const std::string& n) {
-    const static std::map<std::string, Stop::Type> nameToType {
-                { "principal", Stop::Type::Principal },
-                { "flute",     Stop::Type::Flute },
-                { "reed",      Stop::Type::Reed },
-                { "string",    Stop::Type::String }
+Stop::Type StopFactory::getTypeFromString(const std::string &n) {
+    const static std::map<std::string, Stop::Type> nameToType{
+        { "principal", Stop::Type::Principal },
+        { "flute",     Stop::Type::Flute     },
+        { "reed",      Stop::Type::Reed      },
+        { "string",    Stop::Type::String    }
     };
 
     auto type = Stop::Type::Unknown;
@@ -90,11 +91,11 @@ void StopFactory::initFromJson(const nlohmann::json &json, Stop &stop, std::func
 
     if (json.contains("pipe")) {
         const auto pipeObj = json["pipe"];
-        if (const auto rankWaves{getRankWavesFromPipeVar(pipeObj, getStopByName)}; !rankWaves.empty()) {
+        if (const auto rankWaves{ getRankWavesFromPipeVar(pipeObj, getStopByName) }; !rankWaves.empty()) {
             addZone(stop, rankWaves);
         }
     } else if (!json["zones"].is_null()) {
-        for (auto &zoneDef: json["zones"]) {
+        for (auto &zoneDef : json["zones"]) {
             Stop::Zone zone{};
             zone.rankWaves = getRankWavesFromPipeVar(zoneDef["pipe"], getStopByName);
             if (zoneDef.contains("range") && zoneDef["range"].is_array()) {
@@ -110,8 +111,8 @@ void StopFactory::initFromJson(const nlohmann::json &json, Stop &stop, std::func
 void StopFactory::initFromJson(const nlohmann::json &json, std::vector<Stop> &stops, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName) {
     if (const auto arr = json["stops"]; arr.is_array()) {
         stops.reserve(json.count("stops"));
-        auto stop = Stop();
-        for (const auto& item : arr) {
+        for (const auto &item : arr) {
+            auto stop = Stop();
             initFromJson(item, stop, getStopByName);
             if (!stop.getZones().empty()) {
                 stops.push_back(stop);
