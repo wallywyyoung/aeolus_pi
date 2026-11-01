@@ -20,6 +20,7 @@
 #include <csignal>
 #include <functional>
 #include "EngineGlobal.h"
+#include "RtMidiInterface.h"
 
 #ifdef LINUX
 #include "AlsaMidiInterface.h"
@@ -43,8 +44,9 @@ int main (int, char*[]) {
     const auto midiInterface = new AlsaMidiInterface([engineGlobal](const MidiData& midiData){ engineGlobal->pushMidi(midiData); });
     const auto audioInterface = new AlsaAudioInterface([engineGlobal](float (&out)[PROCESS_SAMPLES_SIZE]){ engineGlobal->process(out); });
 #elifdef MACOS
+    const auto midiInterface = new RtMidiInterface([engineGlobal](const MidiData& midiData){ engineGlobal->pushMidi(midiData); });
     const auto audioInterface = new RtAudioInterface([engineGlobal](float (&out)[PROCESS_SAMPLES_SIZE]){ engineGlobal->process(out); });
-#endif
+    #endif
     RestManager::runServer(engineGlobal->getOrgan());
     delete audioInterface;
 #ifdef LINUX

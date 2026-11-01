@@ -1,15 +1,14 @@
 
 #include "MidiData.h"
 
+#include <vector>
+
 #ifdef LINUX
 
+MidiData::MidiData(const snd_seq_event_t &event) { *this = event; }
 
-MidiData::MidiData(const snd_seq_event_t &event) {
-    *this = event;
-}
-
-MidiData & MidiData::operator=(const snd_seq_event_t &event) {
-    switch(event.type) {
+MidiData &MidiData::operator=(const snd_seq_event_t &event) {
+    switch (event.type) {
         case SND_SEQ_EVENT_NOTEON:
             eventType = event.data.note.velocity ? NOTE_ON : NOTE_OFF;
             channel = event.data.note.channel;
@@ -31,17 +30,11 @@ MidiData & MidiData::operator=(const snd_seq_event_t &event) {
             channel = event.data.control.channel;
             value = event.data.control.value;
             break;
-        default:
-            eventType = INVALID;
-            break;
+        default: eventType = INVALID; break;
     }
     return *this;
 }
 
 #endif
 
-bool MidiData::valid() const {
-    return eventType != INVALID;
-}
-
-
+bool MidiData::valid() const { return eventType != INVALID; }

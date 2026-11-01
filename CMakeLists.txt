@@ -94,11 +94,26 @@ add_executable(aeolus_pi
         Source/aeolus/dsp/StereoFIRConvolver.cpp
         Source/aeolus/dsp/StereoPartitionedConvolver.cpp
         Source/aeolus/dsp/DelayLegacy.h
+        Source/ObjectBuffer.h
+        Source/RtMidiInterface.cpp
+        Source/RtMidiInterface.h
 )
 
-find_package(nlohmann_json CONFIG REQUIRED)
 find_package(AudioFile CONFIG REQUIRED)
+target_link_libraries(aeolus_pi PRIVATE AudioFile::AudioFile)
+
+find_package(httplib CONFIG REQUIRED)
+target_link_libraries(aeolus_pi PRIVATE httplib::httplib)
+
+find_package(nlohmann_json CONFIG REQUIRED)
+target_link_libraries(aeolus_pi PRIVATE nlohmann_json::nlohmann_json)
+
 find_package(RtAudio CONFIG REQUIRED)
+target_link_libraries(aeolus_pi PRIVATE RtAudio::rtaudio)
+
+find_package(rtmidi CONFIG REQUIRED)
+target_link_libraries(aeolus_pi PRIVATE RtMidi::rtmidi)
+
 set(CMSIS_DSP_DIR ${CMAKE_SOURCE_DIR}/External/CMSIS-DSP)
 include_directories(${CMSIS_DSP_DIR}/include)
 
@@ -114,7 +129,6 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_compile_definitions(aeolus_pi PRIVATE LINUX)
 endif()
 
-target_link_libraries(aeolus_pi PRIVATE nlohmann_json::nlohmann_json AudioFile::AudioFile RtAudio::rtaudio)
 target_compile_definitions(aeolus_pi PRIVATE $<$<CONFIG:Debug>:DEBUG>)
 
 file(COPY Resources DESTINATION ${CMAKE_BINARY_DIR})

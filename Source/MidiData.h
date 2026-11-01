@@ -18,17 +18,15 @@
 // ----------------------------------------------------------------------------
 
 
-
 #pragma once
 
 #ifdef LINUX
 #include <alsa/asoundlib.h>
 #endif
+#include <vector>
 
 struct MidiData {
-    enum EventType : unsigned char {
-        NOTE_ON = 0, NOTE_OFF = 1, CC = 2, PC = 3, INVALID = 4
-    };
+    enum EventType : unsigned char { NOTE_ON = 0, NOTE_OFF = 1, CC = 2, PC = 3, INVALID = 4 };
 
     EventType eventType : 4;
     unsigned char channel : 7, param : 7, value : 7;
