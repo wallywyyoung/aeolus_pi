@@ -32,7 +32,7 @@
     {
     public:
         /// Number of harmonics used.
-        constexpr static int N_HARM = 64;
+        constexpr static int N_HARM = 128;
         HN_func() = delete;
         explicit HN_func(const float& v);
         void setValue(int idx, float v);            // setv(i, v)

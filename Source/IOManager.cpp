@@ -20,28 +20,28 @@
 // ----------------------------------------------------------------------------
 
 #include "IOManager.h"
+#include "EngineGlobal.h"
+#include "aeolus/AddSynth.h"
+#include "aeolus/Division.h"
 #include <AudioFile/AudioFile.h>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <sstream>
-#include "EngineGlobal.h"
-#include "aeolus/AddSynth.h"
-#include "aeolus/Division.h"
 
 IRs IOManager::loadIRs() {
     std::ifstream stream("./Resources/irs/irs.json");
-    auto jsonIRs = nlohmann::json::parse(stream);
-    IRs irs;
+    auto          jsonIRs = nlohmann::json::parse(stream);
+    IRs           irs;
     // TODO: Is this right?
     irs.longestIRLength = StereoPartitionedConvolver::PARTITION_SIZE;
-    AudioFile<float> audioFile;
+    AudioFile<float>   audioFile;
     std::ostringstream path;
-    for (auto jsonIr: jsonIRs["irs"]){
+    for (auto jsonIr : jsonIRs["irs"]) {
         audioFile.load("./Resources/irs/" + std::to_string(SAMPLE_RATE) + "/" + static_cast<std::string>(jsonIr["fileName"]));
         auto ir = IR(jsonIr["name"], audioFile);
-        //TODO: This must be wrong.
+        // TODO: This must be wrong.
         auto gain = static_cast<float>(jsonIr["gain"]);
         ir.applyGain(gain);
         irs.irs.push_back(ir);
@@ -56,9 +56,9 @@ std::vector<std::byte> IOManager::readBinaryFile(const std::string &path) {
     if (!file.is_open()) {
         throw std::runtime_error("Failed to open file: " + path);
     }
-    const std::streamsize size = file.tellg();
+    const std::streamsize  size = file.tellg();
     std::vector<std::byte> binary(size);
-    if (!file.read(reinterpret_cast<char*>(binary.data()), size)) {
+    if (!file.read(reinterpret_cast<char *>(binary.data()), size)) {
         throw std::runtime_error("Failed to read file: " + path);
     }
     return binary;
@@ -66,12 +66,12 @@ std::vector<std::byte> IOManager::readBinaryFile(const std::string &path) {
 
 std::vector<AddSynth> IOManager::loadPipes() {
     std::vector<AddSynth> synths;
-    for (const auto& entry : std::filesystem::directory_iterator("./Resources/stops/")) {
+    for (const auto &entry : std::filesystem::directory_iterator("./Resources/stops/")) {
         if (!std::filesystem::is_regular_file(entry)) {
             continue;
         }
         auto extension = entry.path().extension().string();
-        auto synth = AddSynth();
+        auto synth     = AddSynth();
         if (extension == ".ae0") {
             addsynthFromBinary(entry, synth);
         } else if (extension == ".json") {
@@ -85,26 +85,23 @@ std::vector<AddSynth> IOManager::loadPipes() {
     return synths;
 }
 
-void IOManager::HN_func_fromJson(HN_func& hnFunc, nlohmann::json& v) {
-    if (v.size() < hnFunc._h.size()) {
-        return;
-    }
-    for (auto i = 0; i < hnFunc._h.size(); ++i) {
+void IOManager::HN_func_fromJson(HN_func &hnFunc, nlohmann::json &v) {
+    const auto count = std::min(hnFunc._h.size(), v.size());
+    for (auto i = 0; i < count; ++i) {
         N_func_fromJson(hnFunc._h[i], v[i]);
     }
 }
 
-void IOManager::HN_func_fromStream(HN_func& hnFunc, std::istream& stream, const int &nHarm){
+void IOManager::HN_func_fromStream(HN_func &hnFunc, std::istream &stream, const int &nHarm) {
     const auto m = std::min(hnFunc._h.size(), static_cast<size_t>(nHarm));
     for (auto i = 0; i < m; ++i) {
         N_func_fromStream(hnFunc._h[i], stream);
     }
 }
 
-
-void IOManager::N_func_fromJson(N_func &nFunc, const nlohmann::json& v) {
+void IOManager::N_func_fromJson(N_func &nFunc, const nlohmann::json &v) {
     nFunc._b = v["mask"];
-    if (const auto& varr = v["values"]; varr.is_array()) {
+    if (const auto &varr = v["values"]; varr.is_array()) {
         if (varr.size() >= nFunc._v.size()) {
             for (auto i = 0; i < nFunc._v.size(); ++i) {
                 nFunc._v[i] = varr[i];
@@ -113,20 +110,20 @@ void IOManager::N_func_fromJson(N_func &nFunc, const nlohmann::json& v) {
     }
 }
 
-void IOManager::N_func_fromStream(N_func &nFunc, std::istream& stream){
-    stream.read(reinterpret_cast<char*>(&nFunc._b), sizeof(int));
-    for (auto& v : nFunc._v) {
-        stream.read(reinterpret_cast<char*>(&v), sizeof(float));
+void IOManager::N_func_fromStream(N_func &nFunc, std::istream &stream) {
+    stream.read(reinterpret_cast<char *>(&nFunc._b), sizeof(int));
+    for (auto &v : nFunc._v) {
+        stream.read(reinterpret_cast<char *>(&v), sizeof(float));
     }
 }
 
-void IOManager::addsynthFromJson(const std::filesystem::directory_entry& entry, AddSynth &addsynth) {
+void IOManager::addsynthFromJson(const std::filesystem::directory_entry &entry, AddSynth &addsynth) {
     std::ifstream stream(entry.path(), std::ios::in);
-    auto v = nlohmann::json::parse(stream);
+    auto          v = nlohmann::json::parse(stream);
 
     // TODO: Fix this hack.
     const auto tempPath = entry.path().filename().stem().string();
-    addsynth.fileName = tempPath.substr(0, tempPath.length() - 4);
+    addsynth.fileName   = tempPath.substr(0, tempPath.length() - 4);
 
     const int version = v["version"];
 
@@ -137,13 +134,13 @@ void IOManager::addsynthFromJson(const std::filesystem::directory_entry& entry, 
         addsynth.noteMaximum = AddSynth::NOTE_MAXIMUM;
     }
 
-    addsynth.frequencyNumerator = v["fn"];
+    addsynth.frequencyNumerator   = v["fn"];
     addsynth.frequencyDenominator = v["fd"];
 
-    addsynth.stopName = v["name"];
+    addsynth.stopName  = v["name"];
     addsynth.copyright = v["copyright"];
-    addsynth.mnemonic = v["mnemonic"];
-    addsynth.comments = v["comments"];
+    addsynth.mnemonic  = v["mnemonic"];
+    addsynth.comments  = v["comments"];
 
     N_func_fromJson(addsynth.noteVolume, v["n_vol"]);
     N_func_fromJson(addsynth.noteFrequencyOffset, v["n_off"]);
@@ -163,8 +160,7 @@ void IOManager::addsynthFromJson(const std::filesystem::directory_entry& entry, 
     HN_func_fromJson(addsynth.harmonicAttackProfile, v["h_atp"]);
 }
 
-void IOManager::addsynthFromBinary(const std::filesystem::directory_entry& entry, AddSynth &addsynth)
-{
+void IOManager::addsynthFromBinary(const std::filesystem::directory_entry &entry, AddSynth &addsynth) {
     std::ifstream stream(entry.path(), std::ios::in | std::ios::binary);
     addsynth.fileName = entry.path().filename().stem();
     char header[AddSynth::HEADER_LENGTH]{};
@@ -175,7 +171,7 @@ void IOManager::addsynthFromBinary(const std::filesystem::directory_entry& entry
         throw std::runtime_error("Invalid header signature");
 
     const int version = header[7];
-    int nHarm = header[26];
+    int       nHarm   = header[26];
 
     if (nHarm == 0) {
         nHarm = deprecated::N_HARM;
@@ -187,24 +183,27 @@ void IOManager::addsynthFromBinary(const std::filesystem::directory_entry& entry
     if (addsynth.noteMaximum == deprecated::NOTE_MAX)
         addsynth.noteMaximum = AddSynth::NOTE_MAXIMUM;
 
-    addsynth.frequencyNumerator = header[30];
+    addsynth.frequencyNumerator   = header[30];
     addsynth.frequencyDenominator = header[31];
 
     char ch;
     while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
         addsynth.stopName += ch;
     }
-    while (stream.get(ch) && ch == '\0') { }
+    while (stream.get(ch) && ch == '\0') {
+    }
     addsynth.copyright += ch;
     while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
         addsynth.copyright += ch;
     }
-    while (stream.get(ch) && ch == '\0') { }
+    while (stream.get(ch) && ch == '\0') {
+    }
     addsynth.mnemonic += ch;
     while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
         addsynth.mnemonic += ch;
     }
-    while (stream.get(ch) && ch == '\0') { }
+    while (stream.get(ch) && ch == '\0') {
+    }
     addsynth.comments += ch;
     while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
         addsynth.comments += ch;

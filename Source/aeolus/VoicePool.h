@@ -21,25 +21,29 @@
 
 #include "aeolus/Voice.h"
 
-template <size_t MAX_VOICES = 128>
+template <size_t MAX_VOICES = 512>
 class VoicePool {
-    std::array<Voice, MAX_VOICES> pool{ };
-    std::vector<Voice*> freeVoices;
-public:
+    std::array<Voice, MAX_VOICES> pool{};
+    std::vector<Voice *>          freeVoices;
+
+  public:
     VoicePool() {
-        for (auto& voice : pool) {
+        for (auto &voice : pool) {
             freeVoices.push_back(&voice);
         }
     }
 
-    Voice* getVoice(const std::shared_ptr<StaticPipe> &pipeWave, const float &outputGain, const float &chiffGain, const int stopIndex) {
+    Voice *getVoice(const std::shared_ptr<StaticPipe> &pipeWave, const float &outputGain, const float &chiffGain, const int stopIndex) {
+        if (freeVoices.empty()) {
+            return nullptr;
+        }
         const auto voice = freeVoices.back();
         freeVoices.pop_back();
         voice->init(pipeWave, outputGain, chiffGain, stopIndex);
         return voice;
     }
 
-    void releaseVoice(Voice* &voice) {
+    void releaseVoice(Voice *&voice) {
         freeVoices.push_back(voice);
     }
 };
