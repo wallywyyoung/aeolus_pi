@@ -201,7 +201,7 @@ void Division::modulate(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> 
         for (auto i = 0; i < PROCESS_FRAMES_SIZE; ++i) {
             tremulantDelayL.write(outL[i]);
             tremulantDelayR.write(outR[i]);
-            const float     g             = (1.0f + tremulantGain[i] * thisTremulantLevel) * gain.nextValue();
+            const float     g             = 1.0f + tremulantGain[i] * thisTremulantLevel;
             constexpr float freqModCenter = TREMULANT_DELAY_LENGTH * 0.5f;
             constexpr float freqModAmp    = TREMULANT_DELAY_LENGTH * 0.5f * TREMULANT_DELAY_MODULATION_LEVEL;
             const float     p             = freqModCenter + freqModAmp * (0.5f - tremulantGain[i] * thisTremulantLevel);
@@ -218,8 +218,19 @@ void Division::modulate(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> 
         static constexpr auto MAXIMUM_FREQUENCY      = 18000.0f;
         const float           swellNormalized        = powf(std::clamp(gain.target(), 0.0f, 1.0f), CURVE_SHAPING_EXPONENT);
         lowPassLeft.calculateCoefficients(MINIMUM_FREQUENCY + swellNormalized * (MAXIMUM_FREQUENCY - MINIMUM_FREQUENCY));
+        lowPassRight.calculateCoefficients(MINIMUM_FREQUENCY + swellNormalized * (MAXIMUM_FREQUENCY - MINIMUM_FREQUENCY));
         lowPassLeft.process(outL, outL);
         lowPassRight.process(outR, outR);
+        uint32_t frameOffset{ 0 };
+        while (frameOffset < PROCESS_FRAMES_SIZE && gain.isSmoothing()) {
+            const float swellGain = gain.nextValue();
+            outL[frameOffset] *= swellGain;
+            outR[frameOffset] *= swellGain;
+            ++frameOffset;
+        }
+        const uint32_t remaining = PROCESS_FRAMES_SIZE - frameOffset;
+        arm_scale_f32(outL + frameOffset, gain.value(), outL + frameOffset, remaining);
+        arm_scale_f32(outR + frameOffset, gain.value(), outR + frameOffset, remaining);
     }
 }
 
