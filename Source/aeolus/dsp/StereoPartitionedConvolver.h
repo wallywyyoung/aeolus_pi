@@ -13,7 +13,7 @@ class StereoPartitionedConvolver {
 public:
     constexpr static size_t PARTITION_SIZE = PROCESS_FRAMES_SIZE;
     void init(const IR& ir);
-    void process(float* left, float* right, const float* firLeft, const float* firRight);
+    void process(float* left, float* right);
 private:
     size_t irSize{ 0 }, numberPartitions{ 0 }, historyIndex{ 0 };
     std::vector<std::array<float, PARTITION_SIZE * 2>> leftInputSpectrumHistory{}, rightInputSpectrumHistory{}, leftIRSpectrum{}, rightIRSpectrum{};

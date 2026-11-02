@@ -88,11 +88,9 @@ add_executable(aeolus_pi
         Source/aeolus/PipeState.cpp
         Source/aeolus/dsp/LowPassFilter.h
         Source/aeolus/dsp/LowPassFilter.cpp
-        Source/aeolus/dsp/StereoFIRConvolver.h
         Source/aeolus/dsp/StereoPartitionedConvolver.h
-        Source/aeolus/dsp/Convolver.h
-        Source/aeolus/dsp/StereoFIRConvolver.cpp
         Source/aeolus/dsp/StereoPartitionedConvolver.cpp
+        Source/aeolus/dsp/Convolver.h
         Source/aeolus/dsp/DelayLegacy.h
         Source/ObjectBuffer.h
         Source/RtMidiInterface.cpp
