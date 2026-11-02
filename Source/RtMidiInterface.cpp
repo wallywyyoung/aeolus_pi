@@ -101,7 +101,6 @@ void *RtMidiInterface::midiHandler(const MidiThreadObjects *m) {
     do {
         auto deltaTime = m->midiIn->getMessage(&message);
         if (!message.empty()) {
-            std::cerr << "GOT EVENT" << std::endl;
             if (MidiData midiData = createMidiData(message); midiData.valid()) {
                 try {
                     m->submitMidiEvent(midiData);
