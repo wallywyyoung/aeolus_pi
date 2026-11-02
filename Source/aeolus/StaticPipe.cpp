@@ -20,24 +20,28 @@
 // ---------------------------------------------------------------------------
 
 #include "aeolus/StaticPipe.h"
+#include "MemoryConstants.h"
+#include "WavetableMemoryManager.h"
 #include <arm_math.h>
 #include <iostream>
 #include <memory>
 #include <numbers>
 #include <random>
 #include <vector>
-#include "MemoryConstants.h"
-#include "WavetableMemoryManager.h"
 
-StaticPipe::StaticPipe(const std::shared_ptr<AddSynth> &model, const int note, const float freq) : model(model), note(note), freq(freq) { }
+StaticPipe::StaticPipe(const std::shared_ptr<AddSynth> &model, const int note, const float freq)
+    : model(model),
+      note(note),
+      freq(freq) {
+}
 
 float StaticPipe::getPipeFrequency() const noexcept {
     return freq;
 }
 
 void StaticPipe::generateWavetable() {
-    thread_local std::random_device rnd;
-    thread_local std::mt19937 gen(rnd());
+    thread_local std::random_device             rnd;
+    thread_local std::mt19937                   gen(rnd());
     thread_local std::uniform_real_distribution dist(-1.0f, 1.0f);
 
     float noteAttack = model->getNoteAttackTime(note);
@@ -60,7 +64,7 @@ void StaticPipe::generateWavetable() {
 
     // Attack frequency (detuned) in Hz
     const float attackFrequencyHz = targetFrequencyHz * exp2ap(model->getNoteAttackDetune(note) / CENTS_IN_OCTAVE);
-    const float attackFrequency = attackFrequencyHz * SAMPLE_RATE_R;
+    const float attackFrequency   = attackFrequencyHz * SAMPLE_RATE_R;
 
     // Find the highest significant harmonic frequency in Hz to determine anti-aliasing
     float highestHarmonicFreqHz = 0.0f;
@@ -76,7 +80,7 @@ void StaticPipe::generateWavetable() {
 
     // Improved anti-aliasing: oversample based on highest harmonic frequency
     if (highestHarmonicFreqHz > SAMPLE_RATE_F * 0.35f) {
-        sampleStep = 4;  // Heavy oversampling for very high frequencies
+        sampleStep = 4; // Heavy oversampling for very high frequencies
     } else if (highestHarmonicFreqHz > SAMPLE_RATE_F * 0.25f) {
         sampleStep = 3;
     } else if (highestHarmonicFreqHz > SAMPLE_RATE_F * 0.15f) {
@@ -84,32 +88,30 @@ void StaticPipe::generateWavetable() {
     } else {
         sampleStep = 1;
     }
-    auto numberCyclesOfFundamental = 0;
 
-    // Pass frequency in Hz to calculateLoopLength function
-    calculateLoopLength(targetFrequencyHz, SAMPLE_RATE_F / static_cast<float>(sampleStep), static_cast<int>(SAMPLE_RATE_F / 6.0f), loopLength, numberCyclesOfFundamental);
+    auto [loopLength, cycles] = calculateLoopLength(targetFrequencyHz, sampleStep);
     assert(loopLength > 0);
-    assert(numberCyclesOfFundamental > 0);
+    assert(cycles > 0);
 
     if (loopLength < sampleStep * PROCESS_FRAMES_SIZE) {
         const int k = (sampleStep * static_cast<int>(PROCESS_FRAMES_SIZE) - 1) / loopLength + 1;
         loopLength *= k;
-        numberCyclesOfFundamental *= k;
+        cycles *= k;
     }
 
     const int wavetableLength = attackLength + loopLength + sampleStep * (static_cast<int>(PROCESS_FRAMES_SIZE) + 4);
-    attackStart = WavetableMemoryManager::allocateWavetable(wavetableLength);
+    attackStart               = WavetableMemoryManager::allocateWavetable(wavetableLength);
     std::fill_n(attackStart, wavetableLength, 0.0f);
     loopStart = attackStart + attackLength;
-    loopEnd = loopStart + loopLength;
+    loopEnd   = loopStart + loopLength;
 
     std::vector<float> phaseSteps(wavetableLength);
     std::vector<float> att{};
 
     releaseFrameCount = static_cast<int>(ceilf(model->getNoteDecayTime(note) * SAMPLE_RATE_F / PROCESS_FRAMES_SIZE) + 1);
-    releaseDecayRate = 1.0f - powf(0.1f, 1.0f / static_cast<float>(releaseFrameCount));
-    releaseDetune = static_cast<float>(sampleStep) * (exp2ap(model->getNoteDecayDetune(note) / CENTS_IN_OCTAVE) - 1.0f);
-    instability = model->getNoteInstability(note);
+    releaseDecayRate  = 1.0f - powf(0.1f, 1.0f / static_cast<float>(releaseFrameCount));
+    releaseDetune     = static_cast<float>(sampleStep) * (exp2ap(model->getNoteDecayDetune(note) / CENTS_IN_OCTAVE) - 1.0f);
+    instability       = model->getNoteInstability(note);
 
     // Use the maximum attack time for all harmonics
     const auto attackSampleCount = static_cast<int>(std::lround(SAMPLE_RATE_F * noteAttack));
@@ -126,9 +128,9 @@ void StaticPipe::generateWavetable() {
     }
 
     // Generate phase steps of the sustained loop - improved precision
-    const float phaseIncrement = static_cast<float>(numberCyclesOfFundamental) / static_cast<float>(loopLength);
+    const float phaseIncrement = static_cast<float>(cycles) / static_cast<float>(loopLength);
     for (auto i = 1; i < loopLength; ++i) {
-        const float t = phaseSteps[attackLength] + static_cast<float>(i) * phaseIncrement;
+        const float t                = phaseSteps[attackLength] + static_cast<float>(i) * phaseIncrement;
         phaseSteps[i + attackLength] = std::fmod(t, 1.0f);
     }
 
@@ -175,60 +177,48 @@ void StaticPipe::generateWavetable() {
     }
 }
 
-/**
- * @brief Find a loop length _loopLength and cycle count nc
- * Satisfies the constraints:
- * 1) the loop contains exactly nc cycles of the fundamental frequency.
- * 2) effectiveSampleRate * nc / _loopLength ≈ freqHz
- */
-void StaticPipe::calculateLoopLength(const float fundamentalFreqHz, const float effectiveSampleRate, const int maxLoopLength, int &optimalLoopLength, int &cycleCount)
-{
-    constexpr int N = 8;
-    int fractionIntegerParts[N];
-    int integerPart;
-    double frequencyDeviation;
-
-    auto fractionalPart = static_cast<double>(effectiveSampleRate / fundamentalFreqHz);
-    // Euclidian algorithm for continue fractions.
-    for (auto i = 0; i < N; ++i) {
-        integerPart = fractionIntegerParts[i] = static_cast<int>(std::round(fractionalPart));
-        fractionalPart -= static_cast<float>(integerPart);
-        cycleCount = 1;
-        auto j = i;
-
-        while (j > 0) {
-            const auto t = integerPart;
-            integerPart = fractionIntegerParts[--j] * integerPart + cycleCount;
-            cycleCount = t;
+StaticPipe::LoopSize StaticPipe::calculateLoopLength(const float targetFrequencyHz, const int sampleStep) {
+    static constexpr int    MAX_TERMS             = 8;
+    static constexpr int    MAX_LOOP_LENGTH       = static_cast<int>(SAMPLE_RATE_F / 6.0F);
+    static constexpr double MAX_PITCH_ERROR_HZ    = 0.1;
+    static constexpr double MAX_PITCH_ERROR_RATIO = 3e-4;
+    const auto              tableSampleRate       = SAMPLE_RATE_F * static_cast<float>(sampleStep);
+    const auto              samplesPerCycle       = static_cast<double>(tableSampleRate / targetFrequencyHz);
+    int                     terms[MAX_TERMS];
+    auto                    remainder = samplesPerCycle;
+    int                     length    = 1;
+    int                     cycles    = 1;
+    for (auto i = 0; i < MAX_TERMS; ++i) {
+        terms[i] = static_cast<int>(std::round(remainder));
+        remainder -= static_cast<double>(terms[i]);
+        length = terms[i];
+        cycles = 1;
+        for (auto j = i; j > 0; --j) {
+            const auto previousLength = length;
+            length                    = terms[j - 1] * length + cycles;
+            cycles                    = previousLength;
         }
-
-        if (integerPart < 0) {
-            integerPart = -integerPart;
-            cycleCount = -cycleCount;
+        if (length < 0) {
+            length = -length;
+            cycles = -cycles;
         }
-
-        if (integerPart <= maxLoopLength) {
-            frequencyDeviation = effectiveSampleRate * static_cast<float>(cycleCount) / static_cast<float>(integerPart) - fundamentalFreqHz;
-
-            if (fabs(frequencyDeviation) < 0.1 && fabs(frequencyDeviation) < 3e-4 * fundamentalFreqHz) {
-                break;
-            }
-
-            fractionalPart = (fabs(fractionalPart) < 1e-6) ? 1e6 : 1.0 / fractionalPart;
-        } else  {
-            cycleCount = static_cast<int>(static_cast<float>(maxLoopLength) * fundamentalFreqHz / effectiveSampleRate);
-            integerPart = static_cast<int>(std::lround(static_cast<float>(cycleCount) * effectiveSampleRate / fundamentalFreqHz));
-            frequencyDeviation = static_cast<double>(effectiveSampleRate) * static_cast<double>(cycleCount) / static_cast<double>(integerPart) - static_cast<double>(fundamentalFreqHz);
-            if (std::fabs(frequencyDeviation) > 1.0f) {
-                std::cerr << "LoopLen: Large error rate. " << frequencyDeviation << std::endl;
+        if (length > MAX_LOOP_LENGTH) {
+            cycles = static_cast<int>(static_cast<double>(MAX_LOOP_LENGTH) * static_cast<double>(targetFrequencyHz) / static_cast<double>(tableSampleRate));
+            length = static_cast<int>(std::lround(static_cast<double>(cycles) * static_cast<double>(tableSampleRate) / static_cast<double>(targetFrequencyHz)));
+            if (const auto pitchErrorHz = tableSampleRate * static_cast<float>(cycles) / static_cast<float>(length) - targetFrequencyHz; std::fabs(pitchErrorHz) > 1.0f) {
+                std::cerr << "LoopLen: Large error rate. " << pitchErrorHz << std::endl;
             }
             break;
         }
+        const auto pitchErrorHz = tableSampleRate * static_cast<float>(cycles) / static_cast<float>(length) - targetFrequencyHz;
+        if (std::fabs(pitchErrorHz) < MAX_PITCH_ERROR_HZ && std::fabs(pitchErrorHz) < MAX_PITCH_ERROR_RATIO * targetFrequencyHz) {
+            break;
+        }
+        remainder = std::fabs(remainder) < 1e-6 ? 1e6 : 1.0 / remainder;
     }
-
-    // Avoid zero loops (can happen with some weird tunings).
-    optimalLoopLength = std::max(1, std::abs(integerPart));
-    cycleCount = std::max(1, std::abs(cycleCount));
+    return {
+        std::max(1, std::abs(length)), std::max(1, std::abs(cycles))
+    };
 }
 
 void StaticPipe::attgain(float *att, const int &n, const float &p) {
@@ -242,16 +232,15 @@ void StaticPipe::attgain(float *att, const int &n, const float &p) {
     auto z = 0.0f;
     auto j = 0;
 
-    for (auto i = 1; i <= 24; i++)
-    {
+    for (auto i = 1; i <= 24; i++) {
         const auto k = n * i / 24;
-        const auto x =  1.0f - z - 1.5f * y;
+        const auto x = 1.0f - z - 1.5f * y;
         y += w * x;
         const auto d = k == j ? 0.0f : w * y * p / static_cast<float>(k - j);
 
         while (j < k) {
             const auto m = static_cast<double>(j) / static_cast<double>(n);
-            att[j++] = static_cast<float>((1.0 - m) * static_cast<double>(z) + static_cast<double>(m));
+            att[j++]     = static_cast<float>((1.0 - m) * static_cast<double>(z) + static_cast<double>(m));
             z += d;
         }
     }
@@ -259,9 +248,8 @@ void StaticPipe::attgain(float *att, const int &n, const float &p) {
 
 float StaticPipe::exp2ap(const float x) {
     static const auto LN2 = 0.6931471805599453f;
-    auto y = x * LN2;
-    float out{0};
+    auto              y   = x * LN2;
+    float             out{ 0 };
     arm_vexp_f32(&y, &out, 1);
     return out;
 }
-

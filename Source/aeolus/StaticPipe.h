@@ -21,8 +21,8 @@
 
 #pragma once
 
-#include <memory>
 #include "aeolus/AddSynth.h"
+#include <memory>
 
 /**
  * @brief Single pipe wavetable.
@@ -31,40 +31,46 @@
  * note, and frequency.
  */
 class StaticPipe final {
-public:
+  public:
     StaticPipe() = delete;
     StaticPipe(const std::shared_ptr<AddSynth> &model, int note, float freq);
-    StaticPipe(const StaticPipe& other) = delete;
-    ~StaticPipe() = default;
+    StaticPipe(const StaticPipe &other) = delete;
+    ~StaticPipe()                       = default;
 
-    [[nodiscard]] std::shared_ptr<AddSynth> getModel() const noexcept { return model; }
-    [[nodiscard]] int getNote() const noexcept { return note + model->getNoteMinimum(); }
+    [[nodiscard]] std::shared_ptr<AddSynth> getModel() const noexcept {
+        return model;
+    }
+    [[nodiscard]] int getNote() const noexcept {
+        return note + model->getNoteMinimum();
+    }
     [[nodiscard]] float getPipeFrequency() const noexcept;
 
     void generateWavetable();
 
-private:
-    static constexpr auto CENTS_IN_OCTAVE = 1200.0f;
-    static constexpr auto AUDIBLE_THRESHOLD = -40.0f;
-    static constexpr auto HARMONIC_SKIP_THRESHOLD = -80.0f;
-    static constexpr auto DECIBEL_TO_LINEAR_APPROX = 0.1661f;
-    static void calculateLoopLength(float fundamentalFreqHz, float effectiveSampleRate, int maxLoopLength, int &optimalLoopLength, int &cycleCount);
-    static void attgain(float *att, const int &n, const float &p);
-    static float exp2ap(float x);
+  private:
+    struct LoopSize {
+        int length;
+        int cycles;
+    };
+    static constexpr auto     CENTS_IN_OCTAVE          = 1200.0f;
+    static constexpr auto     AUDIBLE_THRESHOLD        = -40.0f;
+    static constexpr auto     HARMONIC_SKIP_THRESHOLD  = -80.0f;
+    static constexpr auto     DECIBEL_TO_LINEAR_APPROX = 0.1661f;
+    static LoopSize           calculateLoopLength(float targetFrequencyHz, int sampleStep);
+    static void               attgain(float *att, const int &n, const float &p);
+    static float              exp2ap(float x);
     std::shared_ptr<AddSynth> model;
-    int note;
-    float freq;
-    int attackLength;       // _l0
-    int loopLength;         // _l1
-    int sampleStep;         // _k_s
-    int releaseFrameCount;  // _k_r
-    float releaseDecayRate; // _m_r
-    float releaseDetune;    // _d_r
-    float instability;      // _d_p
-    float* attackStart;     // _p0
-    float* loopStart;       // _p1
-    float* loopEnd;         // _p2
+    int                       note;
+    float                     freq;
+    int                       attackLength;      // _l0
+    int                       sampleStep;        // _k_s
+    int                       releaseFrameCount; // _k_r
+    float                     releaseDecayRate;  // _m_r
+    float                     releaseDetune;     // _d_r
+    float                     instability;       // _d_p
+    float                    *attackStart;       // _p0
+    float                    *loopStart;         // _p1
+    float                    *loopEnd;           // _p2
 
     friend class PipeState;
 };
-
