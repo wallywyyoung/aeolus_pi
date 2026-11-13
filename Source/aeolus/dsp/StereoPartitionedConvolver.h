@@ -19,4 +19,5 @@ private:
     std::vector<std::array<float, PARTITION_SIZE * 2>> leftInputSpectrumHistory{}, rightInputSpectrumHistory{}, leftIRSpectrum{}, rightIRSpectrum{};
     std::array<float, PARTITION_SIZE * 2> leftOverlap{}, rightOverlap{}, leftBuffer{}, rightBuffer{};
     arm_rfft_fast_instance_f32 leftFFT{}, rightFFT{};
+    std::array<float, PARTITION_SIZE * 4> fftScratch{};
 };

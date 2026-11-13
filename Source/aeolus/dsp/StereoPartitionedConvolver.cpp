@@ -32,8 +32,8 @@ void StereoPartitionedConvolver::init(const IR &ir) {
         std::copy_n(right + offset, partitionSamples, rightTemp.begin());
         arm_fill_f32(0.0f, leftTemp.begin() + partitionSamples, std::distance(leftTemp.begin() + partitionSamples, leftTemp.end()));
         arm_fill_f32(0.0f, rightTemp.begin() + partitionSamples, std::distance(rightTemp.begin() + partitionSamples, rightTemp.end()));
-        arm_rfft_fast_f32(&leftFFT, leftTemp.data(), leftIRSpectrum[p].data(), 0);
-        arm_rfft_fast_f32(&rightFFT, rightTemp.data(), rightIRSpectrum[p].data(), 0);
+        arm_rfft_fast_f32(&leftFFT, leftTemp.data(), leftIRSpectrum[p].data(), fftScratch.data(), 0);
+        arm_rfft_fast_f32(&rightFFT, rightTemp.data(), rightIRSpectrum[p].data(), fftScratch.data(), 0);
     }
 }
 
@@ -43,8 +43,8 @@ void StereoPartitionedConvolver::process(float *left, float *right) {
     std::copy_n(right, PARTITION_SIZE, rightTemp.begin());
     arm_fill_f32(0.0f, leftTemp.begin() + PARTITION_SIZE, std::distance(leftTemp.begin() + PARTITION_SIZE, leftTemp.end()));
     arm_fill_f32(0.0f, rightTemp.begin() + PARTITION_SIZE, std::distance(rightTemp.begin() + PARTITION_SIZE, rightTemp.end()));
-    arm_rfft_fast_f32(&leftFFT, leftTemp.data(), leftBuffer.data(), 0);
-    arm_rfft_fast_f32(&rightFFT, rightTemp.data(), rightBuffer.data(), 0);
+    arm_rfft_fast_f32(&leftFFT, leftTemp.data(), leftBuffer.data(), fftScratch.data(), 0);
+    arm_rfft_fast_f32(&rightFFT, rightTemp.data(), rightBuffer.data(), fftScratch.data(), 0);
     leftInputSpectrumHistory[historyIndex]  = leftBuffer;
     rightInputSpectrumHistory[historyIndex] = rightBuffer;
     for (auto p = 0; p < numberPartitions; ++p) {
@@ -57,8 +57,8 @@ void StereoPartitionedConvolver::process(float *left, float *right) {
         }
     }
     std::array<float, PARTITION_SIZE * 2> leftTimeDomain{}, rightTimeDomain{};
-    arm_rfft_fast_f32(&leftFFT, leftAccumulated.data(), leftTimeDomain.data(), 1);
-    arm_rfft_fast_f32(&rightFFT, rightAccumulated.data(), rightTimeDomain.data(), 1);
+    arm_rfft_fast_f32(&leftFFT, leftAccumulated.data(), leftTimeDomain.data(), fftScratch.data(), 1);
+    arm_rfft_fast_f32(&rightFFT, rightAccumulated.data(), rightTimeDomain.data(), fftScratch.data(), 1);
     for (auto i = 0; i < PARTITION_SIZE; ++i) {
         left[i]  = leftTimeDomain[i] + leftOverlap[i];
         right[i] = rightTimeDomain[i] + rightOverlap[i];

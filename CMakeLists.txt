@@ -114,6 +114,7 @@ target_link_libraries(aeolus_pi PRIVATE RtMidi::rtmidi)
 
 set(CMSIS_DSP_DIR ${CMAKE_SOURCE_DIR}/External/CMSIS-DSP)
 include_directories(${CMSIS_DSP_DIR}/include)
+add_compile_definitions(ARM_MATH_NEON __GNUC_PYTHON__)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     target_compile_definitions(aeolus_pi PRIVATE MACOS)
