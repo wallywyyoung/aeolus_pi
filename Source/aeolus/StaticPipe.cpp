@@ -108,10 +108,11 @@ void StaticPipe::generateWavetable() {
     std::vector<float> phaseSteps(wavetableLength);
     std::vector<float> att{};
 
-    releaseFrameCount = static_cast<int>(ceilf(model->getNoteDecayTime(note) * SAMPLE_RATE_F / PROCESS_FRAMES_SIZE) + 1);
-    releaseDecayRate  = 1.0f - powf(0.1f, 1.0f / static_cast<float>(releaseFrameCount));
-    releaseDetune     = static_cast<float>(sampleStep) * (exp2ap(model->getNoteDecayDetune(note) / CENTS_IN_OCTAVE) - 1.0f);
-    instability       = model->getNoteInstability(note);
+    const auto decayFrameCount = ceilf(model->getNoteDecayTime(note) * SAMPLE_RATE_F / PROCESS_FRAMES_SIZE) + 1.0F;
+    releaseDecayRate           = 1.0f - powf(0.1f, 1.0f / decayFrameCount);
+    releaseFrameCount          = static_cast<int>(3.0F * decayFrameCount);
+    releaseDetune              = static_cast<float>(sampleStep) * (exp2ap(model->getNoteDecayDetune(note) / CENTS_IN_OCTAVE) - 1.0f);
+    instability                = model->getNoteInstability(note);
 
     // Use the maximum attack time for all harmonics
     const auto attackSampleCount = static_cast<int>(std::lround(SAMPLE_RATE_F * noteAttack));
