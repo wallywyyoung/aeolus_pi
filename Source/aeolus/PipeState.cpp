@@ -39,6 +39,7 @@ int PipeState::getNote() const {
 
 void PipeState::playMono(std::array<float, PROCESS_FRAMES_SIZE> &out) {
     if (envelopeState == OVER) {
+        out.fill(0.0F);
         return;
     }
     auto gainDecay = 0.0f;
@@ -76,12 +77,12 @@ void PipeState::playMono(std::array<float, PROCESS_FRAMES_SIZE> &out) {
             position += phaseOverflow;
             interpolationPhase -= static_cast<float>(phaseOverflow);
 
+            sample = gain * (position[0] + interpolationPhase * (position[1] - position[0]));
+            gain -= gainDecay;
             position += sampleStep;
             if (position >= loopEnd) {
                 position -= loopLength;
             }
-            sample = gain * (position[0] + interpolationPhase * (position[1] - position[0]));
-            gain -= gainDecay;
         }
     }
 }
