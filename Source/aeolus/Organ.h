@@ -75,7 +75,7 @@ class Organ final : public MidiManager::OrganInterface {
     void process(float (&out)[BLOCK_SAMPLES]);
 
   private:
-    constexpr static float TREMULANT_HZ                = 6.283184f; /// Tremulant modulation frequency.
+    constexpr static float TREMULANT_HZ                = 5.5F; /// Tremulant modulation frequency.
     constexpr static float TREMULANT_RADIANS_PER_FRAME = std::numbers::pi_v<float> * 2.0f * TREMULANT_HZ * SAMPLE_RATE_R;
     constexpr static float TREMULANT_LEVEL             = 1.0f; /// Tremulant OSC wavetable amplitude.
 
