@@ -19,11 +19,12 @@
 // ----------------------------------------------------------------------------
 
 #include "EngineGlobal.h"
-#include <thread>
 #include "IOManager.h"
+#include "RandomTable.h"
 #include "aeolus/Organ.h"
 #include "aeolus/RankWave.h"
 #include "aeolus/utilities/SimdUtilities.h"
+#include <thread>
 
 EngineGlobal::EngineGlobal() {
     irs = IOManager::loadIRs();
@@ -32,6 +33,7 @@ EngineGlobal::EngineGlobal() {
         rankWavesByName.emplace(model[i].getFileName(), std::make_shared<RankWave>(model[i], *scale));
     }
     generateWavetables();
+    RandomTable::getInstance(); // Early init to avoid audio thread hitch.
     organ = std::make_shared<Organ>([this](const std::string &name) { return rankWavesByName.at(name); });
     organInterface = static_cast<OrganInterface *>(organ.get());
     convolver.init(irs.irs[0]);

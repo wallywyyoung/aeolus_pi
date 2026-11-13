@@ -40,9 +40,11 @@ class SimdUtilities {
     static void lerpF32(const float *a, const float *b, float t, float *out, size_t size);
     static void reverseLerpF32(const float *a, const float *b, float t, float *out, size_t size);
     static void multiplyRandomFactorAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, float factor);
-    static void multiplyRandomEnvelopeAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, dsp::Envelope &envelope);
+    static void multiplyRandomEnvelopeAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, const float *envelope);
     static void multiplyFactorAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, std::array<float, PROCESS_FRAMES_SIZE> &swapBuffer, float factor);
     static void multiplyFactor(float *buffer, size_t size, float factor);
-    static void multiplyFactorEnvelopeAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, std::array<float, PROCESS_FRAMES_SIZE> &swapBuffer, float factor, dsp::Envelope &envelope);
+    static void multiplyFactorEnvelopeAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, std::array<float, PROCESS_FRAMES_SIZE> &swapBuffer, float factor, const float *envelope);
     static void add(float *to, const float *from, size_t size);
+    template <bool RISING>
+    static std::size_t exponential(float &level, float target, float c, float limit, float *out, std::size_t count);
 };

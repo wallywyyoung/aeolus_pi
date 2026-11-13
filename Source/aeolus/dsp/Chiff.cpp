@@ -19,7 +19,7 @@
 // ----------------------------------------------------------------------------
 
 #include "aeolus/dsp/Chiff.h"
-
+#include "RandomTable.h"
 #include <array>
 #include <random>
 
@@ -33,24 +33,30 @@ void Chiff::process(const PipeState &state, std::array<float, PROCESS_FRAMES_SIZ
         sample *= state.outputGain;
     }
 
-    if (envelope.state() != dsp::Envelope::Off) {
-        return; // Don't care about the noise envelope here
+    const bool chiffSounding      = gain > 0.0F && envelope.state() != dsp::Envelope::Off && (envelope.state() < dsp::Envelope::Sustain || envelope.level() * gain >= SILENT_LEVEL);
+    const bool turbulenceSounding = gain > 0.0F && noiseEnvelope.state() != dsp::Envelope::Off;
+    if (!chiffSounding && !turbulenceSounding) {
+        return;
     }
 
-    const float envelopeLevel{ envelope.next() * gain };
-    if (envelopeLevel < 1e-4f) {
-        return; // Noise is too quiet
+    std::array<float, PROCESS_FRAMES_SIZE> turbulenceLevels;
+    noiseEnvelope.next(turbulenceLevels.data(), PROCESS_FRAMES_SIZE);
+    SimdUtilities::multiplyFactor(turbulenceLevels.data(), PROCESS_FRAMES_SIZE, gain);
+    SimdUtilities::multiplyRandomEnvelopeAdditive(buffer, turbulenceLevels.data());
+
+    if (!chiffSounding) {
+        return;
     }
 
-    pipeResonator.processLerpMono(swapBuffer, resonatorDelay);
+    std::array<float, PROCESS_FRAMES_SIZE> chiffLevels;
+    std::array<float, PROCESS_FRAMES_SIZE> delayed;
+    envelope.next(chiffLevels.data(), PROCESS_FRAMES_SIZE);
+
+    const auto noise = RandomTable::getInstance().getRandoms<PROCESS_FRAMES_SIZE>();
+    std::copy_n(noise, PROCESS_FRAMES_SIZE, swapBuffer.begin());
+    std::copy_n(noise, PROCESS_FRAMES_SIZE, delayed.begin());
+    pipeResonator.processLerpMono(delayed, resonatorDelay);
+    SimdUtilities::add(swapBuffer.data(), delayed.data(), PROCESS_FRAMES_SIZE);
     lowPassFilter.process(swapBuffer.data(), swapBuffer.data());
-    if (noiseEnvelope.state() == dsp::Envelope::Sustain && envelope.state() == dsp::Envelope::Sustain) {
-        SimdUtilities::multiplyRandomFactorAdditive(buffer, noiseEnvelope.level());
-        pipeResonator.writeBuffer(swapBuffer);
-        SimdUtilities::multiplyFactorAdditive(buffer, swapBuffer, envelopeLevel);
-    } else {
-        SimdUtilities::multiplyRandomEnvelopeAdditive(buffer, noiseEnvelope);
-        pipeResonator.writeBuffer(swapBuffer);
-        SimdUtilities::multiplyFactorEnvelopeAdditive(buffer, swapBuffer, gain, envelope);
-    }
+    SimdUtilities::multiplyFactorEnvelopeAdditive(buffer, swapBuffer, gain * state.outputGain, chiffLevels.data());
 }

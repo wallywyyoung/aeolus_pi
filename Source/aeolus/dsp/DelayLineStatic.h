@@ -20,29 +20,32 @@
 
 #pragma once
 
+#include "aeolus/utilities/SimdUtilities.h"
 #include <algorithm>
+#include <arm_math.h>
 #include <array>
 #include <cmath>
-#include "aeolus/utilities/SimdUtilities.h"
 
 template <size_t BUFFER_SIZE = 1024, size_t PROCESS_SIZE = BUFFER_SIZE>
 class DelayLineStatic {
     static_assert(BUFFER_SIZE >= PROCESS_SIZE * 4, "Delay line needs to be several times larger than process frames or the circularBuffer will overwrite itself.");
 
     std::array<float, BUFFER_SIZE> circularBuffer{ 0.0f };
-    size_t writeIndex{ 0 };
+    size_t                         writeIndex{ 0 };
 
-    static void copyReverseCircular(const float* buffer, float* dst, const size_t nElements, const size_t bufferSize, const size_t index) noexcept {
-        const auto firstHalfNumberElements = bufferSize - index;
+    static void copyReverseCircular(const float *buffer, float *dst, const size_t nElements, const size_t bufferSize, const size_t index) noexcept {
+        const auto firstHalfNumberElements  = bufferSize - index;
         const auto secondHalfNumberElements = nElements - firstHalfNumberElements;
         std::reverse_copy(buffer, buffer + secondHalfNumberElements, dst);
         std::reverse_copy(buffer + index, buffer + index + firstHalfNumberElements, dst + secondHalfNumberElements);
     }
 
-public:
+  public:
     explicit DelayLineStatic() = default;
 
-    static constexpr size_t size() noexcept { return BUFFER_SIZE; }
+    static constexpr size_t size() noexcept {
+        return BUFFER_SIZE;
+    }
 
     void reset() {
         writeIndex = 0;
@@ -50,7 +53,7 @@ public:
     }
 
     void process(std::array<float, PROCESS_SIZE> &src, const size_t delay) noexcept {
-        writeIndex = (writeIndex + circularBuffer.size() - src.size()) % circularBuffer.size();
+        writeIndex            = (writeIndex + circularBuffer.size() - src.size()) % circularBuffer.size();
         const auto delayIndex = (delay + writeIndex) % circularBuffer.size();
         if (circularBuffer.size() - writeIndex >= src.size()) {
             std::reverse_copy(src.begin(), src.end(), &circularBuffer[writeIndex]);
@@ -78,13 +81,13 @@ public:
     }
 
     void processLerpMono(std::array<float, PROCESS_SIZE> &src, const float delay) {
-        float integral;
+        float       integral;
         const float fraction = std::modf(delay, &integral);
         if (fraction == 0.0f) {
             process(src, delay);
             return;
         }
-        writeIndex = (writeIndex + circularBuffer.size() - src.size()) % circularBuffer.size();
+        writeIndex            = (writeIndex + circularBuffer.size() - src.size()) % circularBuffer.size();
         const auto delayIndex = (static_cast<size_t>(integral) + writeIndex) % circularBuffer.size();
         if (circularBuffer.size() - writeIndex >= src.size()) {
             std::reverse_copy(src.begin(), src.end(), &circularBuffer[writeIndex]);
@@ -94,22 +97,13 @@ public:
             std::reverse_copy(src.begin(), src.end() - firstHalfNumberElements, circularBuffer.begin());
         }
 
-        if (delayIndex + src.size() <= circularBuffer.size()) {
-            std::reverse_copy(circularBuffer.begin() + delayIndex, circularBuffer.begin() + delayIndex + src.size(), src.begin());
-        } else {
-            copyReverseCircular(circularBuffer.begin(), src.begin(), src.size(), circularBuffer.size(), delayIndex);
-            const auto firstHalfNumberElements = circularBuffer.size() - delayIndex;
-            const auto secondHalfNumberElements = src.size() - firstHalfNumberElements;
-            std::reverse_copy(circularBuffer.begin(), circularBuffer.begin() + secondHalfNumberElements, src.begin());
-            std::reverse_copy(circularBuffer.begin() + delayIndex, circularBuffer.begin() + delayIndex + firstHalfNumberElements, src.begin() + secondHalfNumberElements);
-        }
-
-        if (delayIndex + src.size() < circularBuffer.size() - 1) {
-            SimdUtilities::reverseLerpF32(&circularBuffer[delayIndex], &circularBuffer[delayIndex + 1], fraction, src.begin(), src.size());
-        } else {
-            const auto firstHalfSize = circularBuffer.size() - delayIndex - 1;
-            SimdUtilities::reverseLerpF32(&circularBuffer[delayIndex], &circularBuffer[delayIndex + 1], fraction, src.begin(), firstHalfSize);
-            SimdUtilities::reverseLerpF32(&circularBuffer[0], &circularBuffer[1], fraction, src.begin() + firstHalfSize, src.size() - firstHalfSize);
+        const auto count   = src.size();
+        const auto ring    = circularBuffer.data();
+        const auto inPlace = std::min(count, circularBuffer.size() - 1 - delayIndex);
+        SimdUtilities::reverseLerpF32(ring + delayIndex, ring + delayIndex + 1, fraction, src.data() + count - inPlace, inPlace);
+        if (inPlace < count) {
+            src[count - 1 - inPlace] = circularBuffer.back() + fraction * (circularBuffer.front() - circularBuffer.back());
+            SimdUtilities::reverseLerpF32(ring, ring + 1, fraction, src.data(), count - inPlace - 1);
         }
     }
 };

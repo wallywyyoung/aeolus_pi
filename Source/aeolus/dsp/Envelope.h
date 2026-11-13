@@ -18,6 +18,7 @@
 // ----------------------------------------------------------------------------
 
 #pragma once
+#include <cstddef>
 
 namespace dsp {
 
@@ -25,26 +26,40 @@ namespace dsp {
  * @brief ADSR-style envelope with exponential slopes.
  */
 class Envelope {
-public:
-    enum State { Off = 0, Attack, Decay, Sustain, Release, NumStates };
-    constexpr static auto ATTACK_TARGET_RATIO = 0.3f;
+  public:
+    enum State { Off = 0,
+                 Attack,
+                 Decay,
+                 Sustain,
+                 Release,
+                 NumStates };
+    constexpr static auto ATTACK_TARGET_RATIO        = 0.3f;
     constexpr static auto DECAY_RELEASE_TARGET_RATIO = 0.0001f;
-    struct Trigger { float attack = 0.0f; float decay = 0.0f; float sustain = 1.0f; float release = 1.0f; };
+    struct Trigger {
+        float attack  = 0.0f;
+        float decay   = 0.0f;
+        float sustain = 1.0f;
+        float release = 1.0f;
+    };
 
     Envelope() = default;
-    explicit Envelope(const Trigger& trigger);
-    void init(const Trigger& trigger);
+    explicit Envelope(const Trigger &trigger);
+    void init(const Trigger &trigger);
 
-    [[nodiscard]] State state() const noexcept { return currentState; }
+    [[nodiscard]] State state() const noexcept {
+        return currentState;
+    }
     void release();
     void release(float t);
 
     float next();
+    void  next(float *out, std::size_t count);
 
-    [[nodiscard]] float level() const noexcept { return currentLevel; }
+    [[nodiscard]] float level() const noexcept {
+        return currentLevel;
+    }
 
-private:
-
+  private:
     static float calculate(float rate, float targetRatio);
 
     State currentState{ Attack };
@@ -66,5 +81,3 @@ private:
 };
 
 } // namespace dsp
-
-
