@@ -21,11 +21,12 @@
 
 #ifdef LINUX
 
+#include "MemoryConstants.h"
+#include <alsa/asoundlib.h>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <thread>
-#include <alsa/asoundlib.h>
-#include "MemoryConstants.h"
 
 class MidiData;
 
@@ -35,25 +36,25 @@ class AlsaMidiInterface {
 
     //    Midi
     struct MidiThreadObjects {
-        std::function<void(const MidiData&)> submitMidiEvent;
-        bool runningMidi = false;
-        snd_seq_t *sequencer{};
-        int portID{};
-        int npfd{};
-        std::unique_ptr<pollfd> pfd;
+        std::function<void(const MidiData &)> submitMidiEvent;
+        std::atomic<bool>                     runningMidi{ false };
+        snd_seq_t                            *sequencer{};
+        int                                   portID{};
+        int                                   npfd{};
+        std::unique_ptr<pollfd>               pfd;
     };
-    alignas(CACHE_LINE_SIZE) MidiThreadObjects midiThreadObjects{};
+    alignas(CACHE_LINE_BYTES) MidiThreadObjects midiThreadObjects{};
     std::thread midiThread;
 
     //    Midi
-    void initMidi(const std::string &clientName);
-    void beginPollMidi();
-    static void* midiHandler(const MidiThreadObjects *midiThreadObjects);
-    void endPollMidi();
+    void              initMidi(const std::string &clientName);
+    void              beginPollMidi();
+    static void      *midiHandler(const MidiThreadObjects *midiThreadObjects);
+    void              endPollMidi();
     [[nodiscard]] int getMidiClientId(const std::string &clientName) const;
 
-public:
-    explicit AlsaMidiInterface(std::function<void(const MidiData&)> submitMidi);
+  public:
+    explicit AlsaMidiInterface(std::function<void(const MidiData &)> submitMidi);
     ~AlsaMidiInterface();
 };
 

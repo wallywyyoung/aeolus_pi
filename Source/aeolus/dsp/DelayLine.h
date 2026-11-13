@@ -25,18 +25,15 @@
  * @brief Delay line with samples linear interpolation.
  */
 class DelayLine {
-public:
-    explicit DelayLine(const size_t size = 1024) : buffer{static_cast<float *>(malloc(size * sizeof(float)))}, bufferSize(size) {
+  public:
+    explicit DelayLine(const size_t size = 1024)
+        : buffer{ static_cast<float *>(malloc(size * sizeof(float))) },
+          bufferSize(size) {
         arm_fill_f32(0.0f, buffer, bufferSize);
     }
 
-    ~DelayLine() { free(buffer); }
-
-    void resize(const size_t size) {
+    ~DelayLine() {
         free(buffer);
-        bufferSize = size;
-        buffer = static_cast<float *>(malloc(size * sizeof(float)));
-        reset();
     }
 
     void reset() {
@@ -44,17 +41,17 @@ public:
         arm_fill_f32(0.0f, buffer, bufferSize);
     }
 
-    static void copyReverseCircular(const float* buffer, float* dst, const size_t nElements, const size_t bufferSize, const size_t index) noexcept {
-        const auto firstHalfNumberElements = bufferSize - index;
+    static void copyReverseCircular(const float *buffer, float *dst, const size_t nElements, const size_t bufferSize, const size_t index) noexcept {
+        const auto firstHalfNumberElements  = bufferSize - index;
         const auto secondHalfNumberElements = nElements - firstHalfNumberElements;
         std::reverse_copy(buffer, buffer + secondHalfNumberElements, dst);
         std::reverse_copy(buffer + index, buffer + index + firstHalfNumberElements, dst + secondHalfNumberElements);
     }
 
-    void process(const std::array<float, PROCESS_FRAMES_SIZE> &in, float *outL, float *outR, const size_t delayL, const size_t delayR) noexcept {
-        writeIndex = (writeIndex + bufferSize - in.size()) % bufferSize;
-        const auto delayIndexL = (delayL + writeIndex) % bufferSize;
-        const auto delayIndexR = (delayR + writeIndex) % bufferSize;
+    void process(const std::array<float, BLOCK_FRAMES> &in, float *outL, float *outR, const size_t leftDelayFrames, const size_t rightDelayFrames) noexcept {
+        writeIndex             = (writeIndex + bufferSize - in.size()) % bufferSize;
+        const auto delayIndexL = (leftDelayFrames + writeIndex) % bufferSize;
+        const auto delayIndexR = (rightDelayFrames + writeIndex) % bufferSize;
         if (bufferSize - writeIndex >= in.size()) {
             std::reverse_copy(in.begin(), in.end(), &buffer[writeIndex]);
         } else {
@@ -78,8 +75,8 @@ public:
         return bufferSize;
     }
 
-private:
-    float* buffer;
+  private:
+    float *buffer;
     size_t bufferSize{ 0 };
     size_t writeIndex{ 0 };
 };

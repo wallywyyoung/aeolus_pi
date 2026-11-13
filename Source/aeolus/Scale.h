@@ -33,8 +33,7 @@ public:
 
     [[nodiscard]] const std::array<float,12>& getTable() const { return SCALES[type]; }
 
-    /// Calculate a MIDI note frequency (Hz) given the tuning frequency.
-    [[nodiscard]] float getFrequencyForMidiNote(int midiNote) const;
+    [[nodiscard]] float getHzForMidiNote(int midiNote) const;
 
 private:
     static constexpr std::array<std::array<float,12>, Total> SCALES = {{

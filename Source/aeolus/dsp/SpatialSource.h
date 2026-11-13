@@ -32,38 +32,39 @@
  * All positioning is performed in 2D space. Positions are specified in meters.
  */
 class SpatialSource {
-public:
+  public:
     struct Position {
-        float x;
-        float y;
-        void rotate(float a);
+        float               x;
+        float               y;
+        void                rotate(float radians);
         [[nodiscard]] float distanceTo(const Position &other) const noexcept;
         [[nodiscard]] float angleTo(const Position &other) const noexcept;
     };
 
     SpatialSource() = default;
 
-    void init(int note, float fd, float fn);
-    void reset();
-    void process(const std::array<float, PROCESS_FRAMES_SIZE> &in, StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> &out);
-    void recalculate();
-    [[nodiscard]] size_t getPostFxSamplesCount() const;
+    void                 init(int note, float fd, float fn);
+    void                 reset();
+    void                 process(const std::array<float, BLOCK_FRAMES> &in, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out);
+    void                 recalculate();
+    [[nodiscard]] size_t getPostFxFrames() const;
 
-private:
-    constexpr static auto STARTING_STEREO_WIDTH = 0.15f;
-    constexpr static auto MIDDLE_C = 65;
-    constexpr static auto PIPE_HEIGHT = 5.0f;
+  private:
+    constexpr static auto PIPE_SPACING_METRES_PER_SEMITONE = 0.15f;
+    constexpr static auto CENTRE_NOTE                      = 65;
+    constexpr static auto PIPE_HEIGHT_METRES               = 5.0f;
+    constexpr static auto MAX_SOURCE_OFFSET_METRES         = 5.0f;
 
     Position sourcePosition;
-    Position listenerPosition{0.0f, 0.0f};
-    float listenerOrientation{0.0f};
-    float listenerLeftRightDistance{0.3f};
+    Position listenerPosition{ 0.0f, 0.0f };
+    float    listenerOrientationRadians{ 0.0f };
+    float    listenerLeftRightSpacingMetres{ 0.3f };
 
     DelayLine delayLine{};
-    int leftDelay{};
-    int rightDelay{};
-    float leftAttenuation{};
-    float rightAttenuation{};
+    int       leftDelayFrames{};
+    int       rightDelayFrames{};
+    float     leftGain{};
+    float     rightGain{};
 
     LowPassFilter lowPassFilterL{};
     LowPassFilter lowPassFilterR{};

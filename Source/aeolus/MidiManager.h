@@ -20,58 +20,60 @@
 
 #pragma once
 
-#include "ObjectBuffer.h"
 #include "MidiData.h"
+#include "ObjectBuffer.h"
 
 class MidiManager : public ObjectBuffer<MidiData> {
-public:
+  public:
     class OrganInterface {
-    public:
+      public:
         virtual ~OrganInterface() = default;
 
         // Notes
-        virtual void setDivisionNoteOn(const int& division, const int& note) = 0;
-        virtual void setDivisionNoteOff(const int& division, const int& note) = 0;
-        virtual void setDivisionAllNotesOff(const int& division) = 0;
-        virtual void setGlobalAllNotesOff() = 0;
+        virtual void setDivisionNoteOn(const int &division, const int &note)  = 0;
+        virtual void setDivisionNoteOff(const int &division, const int &note) = 0;
+        virtual void setDivisionAllNotesOff(const int &division)              = 0;
+        virtual void setGlobalAllNotesOff()                                   = 0;
         // Swell
-        virtual void handleDivisionSwell(const int& division, const float& value) = 0;
+        virtual void handleDivisionSwell(const int &division, const float &position) = 0;
         // Stops
-        virtual void setDivisionStopOn(const int& division, const int& stop) = 0;
-        virtual void setDivisionStopOff(const int& division, const int& stop) = 0;
-        virtual void setDivisionStopToggle(const int& division, const int& stop) = 0;
-        virtual void setDivisionAllStopsOff(const int& division) = 0;
-        virtual void setDivisionAllStopsOn(const int& division) = 0;
-        virtual void setGlobalAllStopsOff() = 0;
-        virtual void setGlobalAllStopsOn() = 0;
+        virtual void setDivisionStopOn(const int &division, const int &stop)     = 0;
+        virtual void setDivisionStopOff(const int &division, const int &stop)    = 0;
+        virtual void setDivisionStopToggle(const int &division, const int &stop) = 0;
+        virtual void setDivisionAllStopsOff(const int &division)                 = 0;
+        virtual void setDivisionAllStopsOn(const int &division)                  = 0;
+        virtual void setGlobalAllStopsOff()                                      = 0;
+        virtual void setGlobalAllStopsOn()                                       = 0;
         // Couplers
-        virtual void setDivisionCouplerOn(const int& division, const int& coupler) = 0;
-        virtual void setDivisionCouplerOff(const int& division, const int& coupler) = 0;
+        virtual void setDivisionCouplerOn(const int &division, const int &coupler)  = 0;
+        virtual void setDivisionCouplerOff(const int &division, const int &coupler) = 0;
         // Tremulant
-        virtual void setDivisionTremulantOn(const int& division) = 0;
-        virtual void setDivisionTremulantOff(const int& division) = 0;
+        virtual void setDivisionTremulantOn(const int &division)  = 0;
+        virtual void setDivisionTremulantOff(const int &division) = 0;
         // Pistons
-        virtual void setDivisionPiston(const int& division, const int& piston) = 0;
-        virtual void recallDivisionPiston(const int& division, const int& piston) = 0;
-        virtual void setGlobalPiston(const int& piston) = 0;
-        virtual void recallGlobalPiston(const int& piston) = 0;
+        virtual void setDivisionPiston(const int &division, const int &piston)    = 0;
+        virtual void recallDivisionPiston(const int &division, const int &piston) = 0;
+        virtual void setGlobalPiston(const int &piston)                           = 0;
+        virtual void recallGlobalPiston(const int &piston)                        = 0;
     };
 
-    MidiManager() : ObjectBuffer() { }
+    MidiManager()
+        : ObjectBuffer() {
+    }
 
     void ProcessMidiBuffer() {
         std::vector<MidiData> midiBuffer{};
         this->pop(midiBuffer);
-        for (const MidiData& event : midiBuffer) {
+        for (const MidiData &event : midiBuffer) {
             ProcessMidiEvent(event);
         }
     }
 
-protected:
-    OrganInterface* organInterface = nullptr;
+  protected:
+    OrganInterface *organInterface = nullptr;
 
-private:
-    void handlePC(const MidiData& event) {
+  private:
+    void handlePC(const MidiData &event) {
         enum PistonControl {
             RecallDivisionPiston,
             SetDivisionPiston,
@@ -134,16 +136,16 @@ private:
         }
     }
 
-    void handleCC(const MidiData& event) {
-        constexpr float DYNAMIC_RANGE_R = 1.0f / 127.0f;
-        enum DivisionControl{
-            Swell = 7, // CC VOLUME
+    void handleCC(const MidiData &event) {
+        constexpr float CC_TO_FRACTION = 1.0f / 127.0f;
+        enum DivisionControl {
+            Swell               = 7,   // CC VOLUME
             AllDivisionNotesOff = 121, // CC RESET
-            AllGlobalNotesOff = 123 // CC ALL NOTES OFF
+            AllGlobalNotesOff   = 123  // CC ALL NOTES OFF
         };
         switch (static_cast<DivisionControl>(event.param)) {
             case Swell:
-                organInterface->handleDivisionSwell(event.channel, static_cast<float>(event.value) * DYNAMIC_RANGE_R);
+                organInterface->handleDivisionSwell(event.channel, static_cast<float>(event.value) * CC_TO_FRACTION);
                 break;
             case AllDivisionNotesOff:
                 organInterface->setDivisionAllNotesOff(event.channel);
@@ -153,7 +155,7 @@ private:
         }
     }
 
-    void ProcessMidiEvent(const MidiData& event) {
+    void ProcessMidiEvent(const MidiData &event) {
         switch (event.eventType) {
             case MidiData::NOTE_ON:
                 organInterface->setDivisionNoteOn(event.channel, event.param);

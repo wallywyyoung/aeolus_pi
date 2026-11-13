@@ -26,10 +26,10 @@
 class RtAudioInterface final {
 public:
     ~RtAudioInterface() = default;
-    explicit RtAudioInterface(const std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> &processAudio);
+    explicit RtAudioInterface(const std::function<void(float (&out)[BLOCK_SAMPLES])> &processAudio);
 
 private:
-    std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio;
+    std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio;
     RtAudio* device;
     static int audioHandler(void *outputBuffer, void *inputBuffer, unsigned int nFrames, double streamTime,
                             RtAudioStreamStatus status, void *userData);

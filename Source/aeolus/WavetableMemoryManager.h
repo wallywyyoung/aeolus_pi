@@ -8,9 +8,9 @@
 #include "MemoryConstants.h"
 
 class WavetableMemoryManager {
-    constexpr static size_t WAVETABLE_MEMORY_SIZE = 33554432;
-    constexpr static size_t CACHE_LINE_FLOATS = CACHE_LINE_SIZE / sizeof(float);
-    alignas(CACHE_LINE_SIZE) static float wavetables[WAVETABLE_MEMORY_SIZE]; // static float array is guaranteed to be initialized to 0
+    constexpr static size_t WAVETABLE_MEMORY_FLOATS = 33554432;
+    constexpr static size_t CACHE_LINE_FLOATS = CACHE_LINE_BYTES / sizeof(float);
+    alignas(CACHE_LINE_BYTES) static float wavetables[WAVETABLE_MEMORY_FLOATS]; // static float array is guaranteed to be initialized to 0
     static size_t unusedIndex;
     static std::mutex mutex;
 

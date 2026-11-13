@@ -37,9 +37,9 @@ public:
         }
         circularBuffer[writeIndex] = x;
     }
-    [[nodiscard]] float read(const float delay) const {
-        auto index = static_cast<int>(std::floor(delay));
-        auto frac = delay - static_cast<float>(index);
+    [[nodiscard]] float read(const float delayFrames) const {
+        auto index = static_cast<int>(std::floor(delayFrames));
+        auto frac = delayFrames - static_cast<float>(index);
         index = (index + writeIndex) % static_cast<int>(circularBuffer.size());
         const auto a = circularBuffer[index];
         const auto b = index < circularBuffer.size() - 1 ? circularBuffer[index + 1] : circularBuffer[0];

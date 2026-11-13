@@ -35,18 +35,18 @@ Envelope::Envelope(const Trigger &trigger) {
 void Envelope::init(const Trigger &trigger) {
     currentState = Attack;
     currentLevel = 0.0F;
-    sustainLevel = trigger.sustain;
+    sustainLevel = trigger.sustainLevel;
 
-    attackRate        = trigger.attack * SAMPLE_RATE_F;
-    attackCoefficient = calculate(attackRate, ATTACK_TARGET_RATIO);
+    attackFrames        = trigger.attackSeconds * SAMPLE_RATE_F;
+    attackCoefficient = calculate(attackFrames, ATTACK_TARGET_RATIO);
     attackBase        = (1.0f + ATTACK_TARGET_RATIO) * (1.0f - attackCoefficient);
 
-    decayRate        = trigger.decay * SAMPLE_RATE_F;
-    decayCoefficient = calculate(decayRate, DECAY_RELEASE_TARGET_RATIO);
+    decayFrames        = trigger.decaySeconds * SAMPLE_RATE_F;
+    decayCoefficient = calculate(decayFrames, DECAY_RELEASE_TARGET_RATIO);
     decayBase        = (sustainLevel - DECAY_RELEASE_TARGET_RATIO) * (1.0f - decayCoefficient);
 
-    releaseRate        = trigger.release * SAMPLE_RATE_F;
-    releaseCoefficient = calculate(releaseRate, DECAY_RELEASE_TARGET_RATIO);
+    releaseFrames        = trigger.releaseSeconds * SAMPLE_RATE_F;
+    releaseCoefficient = calculate(releaseFrames, DECAY_RELEASE_TARGET_RATIO);
     releaseBase        = -DECAY_RELEASE_TARGET_RATIO * (1.0f - releaseCoefficient);
 }
 
@@ -56,9 +56,9 @@ void Envelope::release() {
     }
 }
 
-void Envelope::release(const float t) {
-    releaseRate        = t * SAMPLE_RATE_F;
-    releaseCoefficient = calculate(releaseRate, DECAY_RELEASE_TARGET_RATIO);
+void Envelope::release(const float seconds) {
+    releaseFrames        = seconds * SAMPLE_RATE_F;
+    releaseCoefficient = calculate(releaseFrames, DECAY_RELEASE_TARGET_RATIO);
     releaseBase        = -DECAY_RELEASE_TARGET_RATIO * (1.0f - releaseCoefficient);
     currentState       = Release;
 }
@@ -136,13 +136,13 @@ void Envelope::next(float *out, std::size_t count) {
     }
 }
 
-float Envelope::calculate(const float rate, const float targetRatio) {
-    if (rate <= 0.0f) {
+float Envelope::calculate(const float frames, const float targetRatio) {
+    if (frames <= 0.0f) {
         return 0.0f;
     }
     auto log = (1.0f + targetRatio) / targetRatio;
     arm_vlog_f32(&log, &log, 1);
-    log = -log / rate;
+    log = -log / frames;
     arm_vexp_f32(&log, &log, 1);
     return log;
 }

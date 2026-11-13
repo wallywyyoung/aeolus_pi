@@ -36,10 +36,10 @@ class Envelope {
     constexpr static auto ATTACK_TARGET_RATIO        = 0.3f;
     constexpr static auto DECAY_RELEASE_TARGET_RATIO = 0.0001f;
     struct Trigger {
-        float attack  = 0.0f;
-        float decay   = 0.0f;
-        float sustain = 1.0f;
-        float release = 1.0f;
+        float attackSeconds  = 0.0f;
+        float decaySeconds   = 0.0f;
+        float sustainLevel = 1.0f;
+        float releaseSeconds = 1.0f;
     };
 
     Envelope() = default;
@@ -50,7 +50,7 @@ class Envelope {
         return currentState;
     }
     void release();
-    void release(float t);
+    void release(float seconds);
 
     float next();
     void  next(float *out, std::size_t count);
@@ -60,20 +60,20 @@ class Envelope {
     }
 
   private:
-    static float calculate(float rate, float targetRatio);
+    static float calculate(float frames, float targetRatio);
 
     State currentState{ Attack };
     float currentLevel{ 0.0f };
 
-    float attackRate;
+    float attackFrames;
     float attackCoefficient;
     float attackBase;
 
-    float decayRate;
+    float decayFrames;
     float decayCoefficient;
     float decayBase;
 
-    float releaseRate;
+    float releaseFrames;
     float releaseCoefficient;
     float releaseBase;
 

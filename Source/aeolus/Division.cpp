@@ -43,9 +43,9 @@ void Division::setAllNotesOff() {
     keysState.reset();
 }
 
-void Division::handleSwell(const float &value) {
+void Division::handleSwell(const float &position) {
     if (hasSwell) {
-        gain.setValue(value);
+        swellGain.setValue(position);
     }
 }
 
@@ -165,7 +165,7 @@ Division::DivisionPiston Division::captureStateAsPiston() const {
     return divisionPiston;
 }
 
-bool Division::process(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> &voiceBuffer) {
+bool Division::process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer) {
     aggregatedKeysState.reset();
     ++currentKeyStateEpoch;
     recursiveKeyState(aggregatedKeysState);
@@ -191,22 +191,22 @@ bool Division::process(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> &
     return true;
 }
 
-void Division::modulate(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> &targetBuffer, const StaticAudioBuffer<PROCESS_FRAMES_SIZE, 1> &tremulantBuffer) {
+void Division::modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &targetBuffer, const StaticAudioBuffer<BLOCK_FRAMES, 1> &tremulantBuffer) {
     auto outL = targetBuffer.getWritePointer(0);
     auto outR = targetBuffer.getWritePointer(1);
 
     if (tremulantEnabled) {
-        const auto  tremulantGain      = tremulantBuffer.getReadPointer(0);
+        const auto  tremulantWave      = tremulantBuffer.getReadPointer(0);
         const float thisTremulantLevel = tremulantLevel.nextValue();
-        for (auto i = 0; i < PROCESS_FRAMES_SIZE; ++i) {
+        for (auto i = 0; i < BLOCK_FRAMES; ++i) {
             tremulantDelayL.write(outL[i]);
             tremulantDelayR.write(outR[i]);
-            const float     g             = 1.0f + tremulantGain[i] * thisTremulantLevel;
-            constexpr float freqModCenter = TREMULANT_DELAY_LENGTH * 0.5f;
-            constexpr float freqModAmp    = TREMULANT_DELAY_LENGTH * 0.5f * TREMULANT_DELAY_MODULATION_LEVEL;
-            const float     p             = freqModCenter + freqModAmp * (0.5f - tremulantGain[i] * thisTremulantLevel);
-            outL[i]                       = tremulantDelayL.read(p) * g;
-            outR[i]                       = tremulantDelayR.read(p) * g;
+            const float     g                 = 1.0f + tremulantWave[i] * thisTremulantLevel;
+            constexpr float delayCentreFrames = TREMULANT_DELAY_FRAMES * 0.5f;
+            constexpr float delaySwingFrames  = TREMULANT_DELAY_FRAMES * 0.5f * TREMULANT_DELAY_MODULATION_LEVEL;
+            const float     delayFrames       = delayCentreFrames + delaySwingFrames * (0.5f - tremulantWave[i] * thisTremulantLevel);
+            outL[i]                           = tremulantDelayL.read(delayFrames) * g;
+            outR[i]                           = tremulantDelayR.read(delayFrames) * g;
         }
     }
 
@@ -214,23 +214,23 @@ void Division::modulate(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> 
     if (hasSwell) {
         // Close the filter along with the gain
         static constexpr auto CURVE_SHAPING_EXPONENT = 1.3f;
-        static constexpr auto MINIMUM_FREQUENCY      = 400.0f;
-        static constexpr auto MAXIMUM_FREQUENCY      = 18000.0f;
-        const float           swellNormalized        = powf(std::clamp(gain.target(), 0.0f, 1.0f), CURVE_SHAPING_EXPONENT);
-        lowPassLeft.calculateCoefficients(MINIMUM_FREQUENCY + swellNormalized * (MAXIMUM_FREQUENCY - MINIMUM_FREQUENCY));
-        lowPassRight.calculateCoefficients(MINIMUM_FREQUENCY + swellNormalized * (MAXIMUM_FREQUENCY - MINIMUM_FREQUENCY));
+        static constexpr auto SWELL_CLOSED_CUTOFF_HZ = 400.0f;
+        static constexpr auto SWELL_OPEN_CUTOFF_HZ   = 18000.0f;
+        const float           swellNormalized        = powf(std::clamp(swellGain.target(), 0.0f, 1.0f), CURVE_SHAPING_EXPONENT);
+        lowPassLeft.calculateCoefficients(SWELL_CLOSED_CUTOFF_HZ + swellNormalized * (SWELL_OPEN_CUTOFF_HZ - SWELL_CLOSED_CUTOFF_HZ));
+        lowPassRight.calculateCoefficients(SWELL_CLOSED_CUTOFF_HZ + swellNormalized * (SWELL_OPEN_CUTOFF_HZ - SWELL_CLOSED_CUTOFF_HZ));
         lowPassLeft.process(outL, outL);
         lowPassRight.process(outR, outR);
         uint32_t frameOffset{ 0 };
-        while (frameOffset < PROCESS_FRAMES_SIZE && gain.isSmoothing()) {
-            const float swellGain = gain.nextValue();
-            outL[frameOffset] *= swellGain;
-            outR[frameOffset] *= swellGain;
+        while (frameOffset < BLOCK_FRAMES && swellGain.isSmoothing()) {
+            const float frameGain = swellGain.nextValue();
+            outL[frameOffset] *= frameGain;
+            outR[frameOffset] *= frameGain;
             ++frameOffset;
         }
-        const uint32_t remaining = PROCESS_FRAMES_SIZE - frameOffset;
-        arm_scale_f32(outL + frameOffset, gain.value(), outL + frameOffset, remaining);
-        arm_scale_f32(outR + frameOffset, gain.value(), outR + frameOffset, remaining);
+        const uint32_t remaining = BLOCK_FRAMES - frameOffset;
+        arm_scale_f32(outL + frameOffset, swellGain.value(), outL + frameOffset, remaining);
+        arm_scale_f32(outR + frameOffset, swellGain.value(), outR + frameOffset, remaining);
     }
 }
 

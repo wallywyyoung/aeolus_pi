@@ -18,13 +18,13 @@ void PipeState::init(const StaticPipe *staticPipe, const float &newOutputGain, c
     gain                        = 1.0f;
     chiffGain                   = newChiffGain;
     instability                 = staticPipe->instability;
-    releaseDecayRate            = staticPipe->releaseDecayRate;
-    releaseDetune               = staticPipe->releaseDetune;
+    releaseDecayPerBlock            = staticPipe->releaseDecayPerBlock;
+    releasePhaseStep            = staticPipe->releasePhaseStep;
     const auto staticLoopLength = staticPipe->loopEnd - staticPipe->loopStart;
     assert(staticLoopLength <= std::numeric_limits<uint16_t>::max());
-    loopLength = staticLoopLength;
-    assert(staticPipe->releaseFrameCount <= std::numeric_limits<uint16_t>::max());
-    remainingReleaseFrames = staticPipe->releaseFrameCount;
+    loopFrames = staticLoopLength;
+    assert(staticPipe->releaseBlocks <= std::numeric_limits<uint16_t>::max());
+    remainingReleaseBlocks = staticPipe->releaseBlocks;
     assert(staticPipe->sampleStep <= std::numeric_limits<uint8_t>::max());
     sampleStep = staticPipe->sampleStep;
     assert(staticPipe->getNote() <= std::numeric_limits<uint8_t>::max());
@@ -37,18 +37,18 @@ int PipeState::getNote() const {
     return note;
 }
 
-void PipeState::playMono(std::array<float, PROCESS_FRAMES_SIZE> &out) {
+void PipeState::playMono(std::array<float, BLOCK_FRAMES> &out) {
     if (envelopeState == OVER) {
         out.fill(0.0F);
         return;
     }
-    auto gainDecay = 0.0f;
+    auto gainDecayPerFrame = 0.0f;
     if (envelopeState == RELEASE) {
-        static constexpr auto PROCESS_FRAMES_SIZE_R = 1.0f / static_cast<float>(PROCESS_FRAMES_SIZE);
-        gainDecay                                   = gain * PROCESS_FRAMES_SIZE_R;
-        if (remainingReleaseFrames > 0) {
-            gainDecay *= releaseDecayRate;
-            --remainingReleaseFrames;
+        static constexpr auto BLOCK_FRAMES_R = 1.0f / static_cast<float>(BLOCK_FRAMES);
+        gainDecayPerFrame                    = gain * BLOCK_FRAMES_R;
+        if (remainingReleaseBlocks > 0) {
+            gainDecayPerFrame *= releaseDecayPerBlock;
+            --remainingReleaseBlocks;
         } else {
             envelopeState = OVER;
         }
@@ -57,7 +57,7 @@ void PipeState::playMono(std::array<float, PROCESS_FRAMES_SIZE> &out) {
         for (auto &sample : out) {
             sample = gain * *position;
             ++position;
-            gain -= gainDecay;
+            gain -= gainDecayPerFrame;
         }
     } else {
         auto phaseStep = 0.0f;
@@ -68,7 +68,7 @@ void PipeState::playMono(std::array<float, PROCESS_FRAMES_SIZE> &out) {
             interpolationSpeed += instability * PLAY_INTERPOLATION_SPEED_SCALING * (NOISE_SCALING * instability * dist(gen) - interpolationSpeed);
             phaseStep = interpolationSpeed * static_cast<float>(sampleStep);
         } else { // RELEASE
-            phaseStep = releaseDetune;
+            phaseStep = releasePhaseStep;
         }
         for (auto &sample : out) {
             interpolationPhase += phaseStep;
@@ -78,10 +78,10 @@ void PipeState::playMono(std::array<float, PROCESS_FRAMES_SIZE> &out) {
             interpolationPhase -= static_cast<float>(phaseOverflow);
 
             sample = gain * (position[0] + interpolationPhase * (position[1] - position[0]));
-            gain -= gainDecay;
+            gain -= gainDecayPerFrame;
             position += sampleStep;
             if (position >= loopEnd) {
-                position -= loopLength;
+                position -= loopFrames;
             }
         }
     }

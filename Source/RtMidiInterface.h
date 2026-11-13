@@ -19,11 +19,12 @@
 
 #pragma once
 
+#include "MemoryConstants.h"
+#include <atomic>
 #include <functional>
 #include <memory>
-#include <thread>
 #include <rtmidi/RtMidi.h>
-#include "MemoryConstants.h"
+#include <thread>
 
 class MidiData;
 
@@ -32,21 +33,21 @@ class RtMidiInterface {
     static constexpr auto CONFIG_FILE = "./Resources/configs/audio.json";
     //    Midi
     struct MidiThreadObjects {
-        std::function<void(const MidiData&)> submitMidiEvent;
-        bool runningMidi = false;
-        RtMidiIn *midiIn;
+        std::function<void(const MidiData &)> submitMidiEvent;
+        std::atomic<bool>                     runningMidi{ false };
+        RtMidiIn                             *midiIn;
     };
-    alignas(CACHE_LINE_SIZE) MidiThreadObjects midiThreadObjects{};
+    alignas(CACHE_LINE_BYTES) MidiThreadObjects midiThreadObjects{};
     std::thread midiThread;
 
     //    Midi
-    void initMidi(const std::string &clientName);
-    void beginPollMidi();
-    static void* midiHandler(const MidiThreadObjects *midiThreadObjects);
-    void endPollMidi();
+    void              initMidi(const std::string &clientName);
+    void              beginPollMidi();
+    static void      *midiHandler(const MidiThreadObjects *midiThreadObjects);
+    void              endPollMidi();
     [[nodiscard]] int getMidiClientId(const std::string &clientName) const;
 
-public:
-    explicit RtMidiInterface(const std::function<void(const MidiData&)>& submitMidi);
+  public:
+    explicit RtMidiInterface(const std::function<void(const MidiData &)> &submitMidi);
     ~RtMidiInterface();
 };

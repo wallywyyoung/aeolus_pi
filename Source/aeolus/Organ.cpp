@@ -45,7 +45,7 @@ void Organ::setGlobalAllNotesOff() {
     }
 }
 
-void Organ::handleDivisionSwell(const int& division, const float& value) { divisions[division]->handleSwell(value); };
+void Organ::handleDivisionSwell(const int &division, const float &position) { divisions[division]->handleSwell(position); };
 
 void Organ::setDivisionStopOn(const int &division, const int &stop) { divisions[division]->setStopOn(stop); }
 
@@ -102,26 +102,26 @@ Organ::GlobalPiston Organ::captureStateAsPiston() const {
     return globalPiston;
 }
 
-void Organ::process(float (&out)[PROCESS_SAMPLES_SIZE]) {
-    arm_fill_f32(0.0f, out, PROCESS_SAMPLES_SIZE);
+void Organ::process(float (&out)[BLOCK_SAMPLES]) {
+    arm_fill_f32(0.0f, out, BLOCK_SAMPLES);
     const static auto LEFT_BUFFER = divisionFrameBuffer.getReadPointer(0);
     const static auto RIGHT_BUFFER = divisionFrameBuffer.getReadPointer(1);
     generateTremulant();
     for (const auto &division: divisions) {
         if (!division->process(divisionFrameBuffer, voiceFrameBuffer)) { continue; }
         division->modulate(divisionFrameBuffer, tremulantFrameBuffer);
-        arm_add_f32(out, LEFT_BUFFER, out, PROCESS_FRAMES_SIZE);
-        arm_add_f32(out + PROCESS_FRAMES_SIZE, RIGHT_BUFFER, out + PROCESS_FRAMES_SIZE, PROCESS_FRAMES_SIZE);
+        arm_add_f32(out, LEFT_BUFFER, out, BLOCK_FRAMES);
+        arm_add_f32(out + BLOCK_FRAMES, RIGHT_BUFFER, out + BLOCK_FRAMES, BLOCK_FRAMES);
     }
 }
 
 // TODO: Index, batch, vectorize
 void Organ::generateTremulant() {
     auto buffer = tremulantFrameBuffer.getWritePointer(0);
-    for (auto i = 0; i < PROCESS_FRAMES_SIZE; ++i) {
-        const float s = arm_sin_f32(tremulantPhase);
+    for (auto i = 0; i < BLOCK_FRAMES; ++i) {
+        const float s = arm_sin_f32(tremulantPhaseRadians);
         buffer[i] = s * TREMULANT_LEVEL;
-        tremulantPhase += TREMULANT_PHASE_INCREMENT;
-        if (tremulantPhase >= std::numbers::pi_v<float> * 2) { tremulantPhase -= std::numbers::pi_v<float> * 2; }
+        tremulantPhaseRadians += TREMULANT_RADIANS_PER_FRAME;
+        if (tremulantPhaseRadians >= std::numbers::pi_v<float> * 2) { tremulantPhaseRadians -= std::numbers::pi_v<float> * 2; }
     }
 }

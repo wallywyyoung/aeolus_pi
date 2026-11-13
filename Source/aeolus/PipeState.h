@@ -26,29 +26,31 @@
 
 class alignas(64) PipeState {
     static constexpr auto PLAY_INTERPOLATION_SPEED_SCALING = 0.0005f;
-    static constexpr auto NOISE_SCALING = 0.05f;
-    float* loopEnd{}; // Unchanging Data
-    float* loopStart{}; // Unchanging Data
-    float* position{};
-    float interpolationPhase{};
-    float interpolationSpeed{};
-    float gain{};
-    float chiffGain{};
-    float instability{}; // Unchanging Data
-    float releaseDecayRate{}; // Unchanging Data
-    float releaseDetune{}; // Unchanging Data
-    uint16_t loopLength{}; // Unchanging Data
-    uint16_t remainingReleaseFrames{};
-    uint8_t sampleStep{}; // Unchanging Data
-    uint8_t note{}; // Unchanging Data
-public:
-    enum EnvelopeState : uint8_t { OVER, ATTACK, RELEASE };
+    static constexpr auto NOISE_SCALING                    = 0.05f;
+    float                *loopEnd{};   // Unchanging Data
+    float                *loopStart{}; // Unchanging Data
+    float                *position{};
+    float                 interpolationPhase{};
+    float                 interpolationSpeed{};
+    float                 gain{};
+    float                 chiffGain{};
+    float                 instability{};          // Unchanging Data
+    float                 releaseDecayPerBlock{}; // Unchanging Data
+    float                 releasePhaseStep{};     // Unchanging Data
+    uint16_t              loopFrames{};           // Unchanging Data
+    uint16_t              remainingReleaseBlocks{};
+    uint8_t               sampleStep{}; // Unchanging Data
+    uint8_t               note{};       // Unchanging Data
+  public:
+    enum EnvelopeState : uint8_t { OVER,
+                                   ATTACK,
+                                   RELEASE };
     EnvelopeState envelopeState{};
-    float outputGain{};
+    float         outputGain{};
 
     PipeState() = default;
-    bool operator==(const PipeState& other) const;
-    void init(const StaticPipe* staticPipe, const float& newOutputGain, const float& newChiffGain);
+    bool              operator==(const PipeState &other) const;
+    void              init(const StaticPipe *staticPipe, const float &newOutputGain, const float &newChiffGain);
     [[nodiscard]] int getNote() const;
-    void playMono(std::array<float, PROCESS_FRAMES_SIZE> &out);
+    void              playMono(std::array<float, BLOCK_FRAMES> &out);
 };

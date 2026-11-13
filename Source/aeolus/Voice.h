@@ -28,25 +28,25 @@
  * @brief Single voice associated with a single pipe.
  */
 class Voice {
-    constexpr static auto FREQUENCY_ROLLOFF = 1.0f / 3000.0f;
-    constexpr static auto MIDDLE_C = 65;
+    constexpr static auto CHIFF_ROLLOFF_HZ     = 3000.0f;
     constexpr static auto BASE_CHIFF_INTENSITY = 0.02f;
-    constexpr static auto STARTING_STEREO_WIDTH = 0.15f;
 
-    PipeState state{}; ///< Pipe state associated with this voice.
-    int stopIndex{-1}; /// Index of the stop associated with this voice. This is used to tell which stops are voiced.
-    std::array<float, PROCESS_FRAMES_SIZE> buffer{ 0.0f };
-    SpatialSource spatialSource{}; /// Stereo spatial modeller.
-    Chiff chiff{}; /// Attack chiff.
-public:
+    PipeState                       state{};         ///< Pipe state associated with this voice.
+    int                             stopIndex{ -1 }; /// Index of the stop associated with this voice. This is used to tell which stops are voiced.
+    std::array<float, BLOCK_FRAMES> buffer{ 0.0f };
+    SpatialSource                   spatialSource{}; /// Stereo spatial modeller.
+    Chiff                           chiff{};         /// Attack chiff.
+  public:
     Voice() = default;
-    void init(const std::shared_ptr<StaticPipe>& staticPipe, const float &outputGain, const float &chiffGain, const int &newStopIndex);
+    void init(const std::shared_ptr<StaticPipe> &staticPipe, const float &outputGain, const float &chiffGain, const int &newStopIndex);
     void release();
-    void process(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> &out);
+    void process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out);
 
     [[nodiscard]] bool isOver() const noexcept;
     [[nodiscard]] bool isActive() const noexcept;
     [[nodiscard]] bool isActiveForStopNote(const int &thisStopIndex, const int &note) const noexcept;
-    [[nodiscard]] int getNote() const;
-    [[nodiscard]] int getStopIndex() const noexcept { return stopIndex; }
+    [[nodiscard]] int  getNote() const;
+    [[nodiscard]] int  getStopIndex() const noexcept {
+        return stopIndex;
+    }
 };

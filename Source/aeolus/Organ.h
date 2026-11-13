@@ -20,14 +20,13 @@
 
 #pragma once
 
-#include <functional>
-#include <numbers>
-#include <vector>
 #include "StaticAudioBuffer.h"
 #include "VoicePool.h"
 #include "aeolus/Division.h"
 #include "aeolus/MidiManager.h"
-
+#include <functional>
+#include <numbers>
+#include <vector>
 
 /**
  * @brief Organ engine.
@@ -35,7 +34,7 @@
  * and audio generation.
  */
 class Organ final : public MidiManager::OrganInterface {
-public:
+  public:
     struct GlobalPiston {
         std::vector<Division::DivisionPiston> divisions;
     };
@@ -44,51 +43,52 @@ public:
     ~Organ() override = default;
 
     // Notes
-    void setDivisionNoteOn(const int& division, const int& note) override;
-    void setDivisionNoteOff(const int& division, const int& note) override;
-    void setDivisionAllNotesOff(const int& division) override;
+    void setDivisionNoteOn(const int &division, const int &note) override;
+    void setDivisionNoteOff(const int &division, const int &note) override;
+    void setDivisionAllNotesOff(const int &division) override;
     void setGlobalAllNotesOff() override;
     // Swell
-    void handleDivisionSwell(const int& division, const float& value) override;
+    void handleDivisionSwell(const int &division, const float &position) override;
     // Stops
-    void setDivisionStopOn(const int& division, const int& stop) override;
-    void setDivisionStopOff(const int& division, const int& stop) override;
-    void setDivisionStopToggle(const int& division, const int& stop) override;
-    void setDivisionAllStopsOff(const int& division) override;
-    void setDivisionAllStopsOn(const int& division) override;
+    void setDivisionStopOn(const int &division, const int &stop) override;
+    void setDivisionStopOff(const int &division, const int &stop) override;
+    void setDivisionStopToggle(const int &division, const int &stop) override;
+    void setDivisionAllStopsOff(const int &division) override;
+    void setDivisionAllStopsOn(const int &division) override;
     void setGlobalAllStopsOff() override;
     void setGlobalAllStopsOn() override;
     // Couplers
-    void setDivisionCouplerOn(const int& division, const int& coupler) override;
-    void setDivisionCouplerOff(const int& division, const int& coupler) override;
+    void setDivisionCouplerOn(const int &division, const int &coupler) override;
+    void setDivisionCouplerOff(const int &division, const int &coupler) override;
     // Tremulant
-    void setDivisionTremulantOn(const int& division) override;
-    void setDivisionTremulantOff(const int& division) override;
+    void setDivisionTremulantOn(const int &division) override;
+    void setDivisionTremulantOff(const int &division) override;
     // Pistons
-    void setDivisionPiston(const int& division, const int& piston) override;
-    void recallDivisionPiston(const int& division, const int& piston) override;
-    void setGlobalPiston(const int& piston) override;
-    void recallGlobalPiston(const int& piston) override;
-    void recallGlobalPiston(const GlobalPiston& piston);
+    void setDivisionPiston(const int &division, const int &piston) override;
+    void recallDivisionPiston(const int &division, const int &piston) override;
+    void setGlobalPiston(const int &piston) override;
+    void recallGlobalPiston(const int &piston) override;
+    void recallGlobalPiston(const GlobalPiston &piston);
 
     [[nodiscard]] GlobalPiston captureStateAsPiston() const;
 
-    void process(float (&out)[PROCESS_SAMPLES_SIZE]);
-private:
-    constexpr static float TREMULANT_FREQUENCY = 6.283184f; /// Tremulant modulation frequency.
-    constexpr static float TREMULANT_PHASE_INCREMENT = std::numbers::pi_v<float> * 2.0f * TREMULANT_FREQUENCY * SAMPLE_RATE_R;
-    constexpr static float TREMULANT_LEVEL = 1.0f; /// Tremulant OSC wavetable amplitude.
+    void process(float (&out)[BLOCK_SAMPLES]);
+
+  private:
+    constexpr static float TREMULANT_HZ                = 6.283184f; /// Tremulant modulation frequency.
+    constexpr static float TREMULANT_RADIANS_PER_FRAME = std::numbers::pi_v<float> * 2.0f * TREMULANT_HZ * SAMPLE_RATE_R;
+    constexpr static float TREMULANT_LEVEL             = 1.0f; /// Tremulant OSC wavetable amplitude.
 
     void generateTremulant(); // Generate tremulant osc waveform for a subframe.
 
     std::vector<std::shared_ptr<Division>> divisions{};
-    std::vector<GlobalPiston> pistons{};
+    std::vector<GlobalPiston>              pistons{};
 
-    StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> summingFrameBuffer;
-    StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> divisionFrameBuffer;
-    StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> voiceFrameBuffer;
-    StaticAudioBuffer<PROCESS_FRAMES_SIZE, 1> tremulantFrameBuffer;
-    std::shared_ptr<VoicePool<>> voicePool { std::make_shared<VoicePool<>>()};
+    StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> summingFrameBuffer;
+    StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> divisionFrameBuffer;
+    StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> voiceFrameBuffer;
+    StaticAudioBuffer<BLOCK_FRAMES, 1>               tremulantFrameBuffer;
+    std::shared_ptr<VoicePool<>>                     voicePool{ std::make_shared<VoicePool<>>() };
 
-    float tremulantPhase{0.0f};
+    float tremulantPhaseRadians{ 0.0f };
 };

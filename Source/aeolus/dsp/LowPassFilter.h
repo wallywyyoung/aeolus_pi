@@ -13,7 +13,7 @@ class LowPassFilter {
 
 public:
     void reset();
-    void calculateCoefficients(float cutoffFrequency);
+    void calculateCoefficients(float cutoffHz);
     void process(const float32_t* in, float* out);
 };
 

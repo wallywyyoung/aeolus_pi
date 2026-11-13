@@ -28,7 +28,7 @@ protected:
 
     std::size_t bufferSize{};
 
-    alignas (CACHE_LINE_SIZE) std::vector<float> audioBuffer{};
+    alignas (CACHE_LINE_BYTES) std::vector<float> audioBuffer{};
 
 public:
     explicit AudioBuffer() = delete;

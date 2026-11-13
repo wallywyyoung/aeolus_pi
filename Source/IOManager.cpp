@@ -35,7 +35,7 @@ IRs IOManager::loadIRs() {
     auto          jsonIRs = nlohmann::json::parse(stream);
     IRs           irs;
     // TODO: Is this right?
-    irs.longestIRLength = StereoPartitionedConvolver::PARTITION_SIZE;
+    irs.longestIRFrames = StereoPartitionedConvolver::PARTITION_FRAMES;
     AudioFile<float>   audioFile;
     std::ostringstream path;
     for (auto jsonIr : jsonIRs["irs"]) {
@@ -45,7 +45,7 @@ IRs IOManager::loadIRs() {
         auto gain = static_cast<float>(jsonIr["gain"]);
         ir.applyGain(gain);
         irs.irs.push_back(ir);
-        irs.longestIRLength = std::max(irs.longestIRLength, audioFile.getNumSamplesPerChannel());
+        irs.longestIRFrames = std::max(irs.longestIRFrames, audioFile.getNumSamplesPerChannel());
         path.clear();
     }
     return irs;
@@ -142,21 +142,21 @@ void IOManager::addsynthFromJson(const std::filesystem::directory_entry &entry, 
     addsynth.mnemonic  = v["mnemonic"];
     addsynth.comments  = v["comments"];
 
-    N_func_fromJson(addsynth.noteVolume, v["n_vol"]);
-    N_func_fromJson(addsynth.noteFrequencyOffset, v["n_off"]);
-    N_func_fromJson(addsynth.noteRandomisation, v["n_ran"]);
+    N_func_fromJson(addsynth.noteVolumeDb, v["n_vol"]);
+    N_func_fromJson(addsynth.noteFrequencyOffsetHz, v["n_off"]);
+    N_func_fromJson(addsynth.noteFrequencyRandomisationHz, v["n_ran"]);
 
     if (version >= AddSynth::DEFAULT_VERSION) {
         N_func_fromJson(addsynth.noteInstability, v["n_ins"]);
-        N_func_fromJson(addsynth.noteAttackTime, v["n_att"]);
-        N_func_fromJson(addsynth.noteAttackDetune, v["n_atd"]);
-        N_func_fromJson(addsynth.noteDecayTime, v["n_dct"]);
-        N_func_fromJson(addsynth.noteDecayDetune, v["n_dcd"]);
+        N_func_fromJson(addsynth.noteAttackSeconds, v["n_att"]);
+        N_func_fromJson(addsynth.noteAttackDetuneCents, v["n_atd"]);
+        N_func_fromJson(addsynth.noteDecaySeconds, v["n_dct"]);
+        N_func_fromJson(addsynth.noteDecayDetuneCents, v["n_dcd"]);
     }
 
-    HN_func_fromJson(addsynth.harmonicLevel, v["h_lev"]);
-    HN_func_fromJson(addsynth.harmonicRandomisation, v["h_ran"]);
-    HN_func_fromJson(addsynth.harmonicAttack, v["h_att"]);
+    HN_func_fromJson(addsynth.harmonicLevelDb, v["h_lev"]);
+    HN_func_fromJson(addsynth.harmonicRandomisationDb, v["h_ran"]);
+    HN_func_fromJson(addsynth.harmonicAttackSeconds, v["h_att"]);
     HN_func_fromJson(addsynth.harmonicAttackProfile, v["h_atp"]);
 }
 
@@ -211,20 +211,20 @@ void IOManager::addsynthFromBinary(const std::filesystem::directory_entry &entry
 
     stream.seekg(AddSynth::DATA_OFFSET, std::ios::beg);
 
-    N_func_fromStream(addsynth.noteVolume, stream);
-    N_func_fromStream(addsynth.noteFrequencyOffset, stream);
-    N_func_fromStream(addsynth.noteRandomisation, stream);
+    N_func_fromStream(addsynth.noteVolumeDb, stream);
+    N_func_fromStream(addsynth.noteFrequencyOffsetHz, stream);
+    N_func_fromStream(addsynth.noteFrequencyRandomisationHz, stream);
 
     if (version >= AddSynth::DEFAULT_VERSION) {
         N_func_fromStream(addsynth.noteInstability, stream);
-        N_func_fromStream(addsynth.noteAttackTime, stream);
-        N_func_fromStream(addsynth.noteAttackDetune, stream);
-        N_func_fromStream(addsynth.noteDecayTime, stream);
-        N_func_fromStream(addsynth.noteDecayDetune, stream);
+        N_func_fromStream(addsynth.noteAttackSeconds, stream);
+        N_func_fromStream(addsynth.noteAttackDetuneCents, stream);
+        N_func_fromStream(addsynth.noteDecaySeconds, stream);
+        N_func_fromStream(addsynth.noteDecayDetuneCents, stream);
     }
 
-    HN_func_fromStream(addsynth.harmonicLevel, stream, nHarm);
-    HN_func_fromStream(addsynth.harmonicRandomisation, stream, nHarm);
-    HN_func_fromStream(addsynth.harmonicAttack, stream, nHarm);
+    HN_func_fromStream(addsynth.harmonicLevelDb, stream, nHarm);
+    HN_func_fromStream(addsynth.harmonicRandomisationDb, stream, nHarm);
+    HN_func_fromStream(addsynth.harmonicAttackSeconds, stream, nHarm);
     HN_func_fromStream(addsynth.harmonicAttackProfile, stream, nHarm);
 }

@@ -34,16 +34,16 @@ class SimdUtilities {
     static void enableFlushToZero();
     static void disableFlushToZero();
     static void convertF32ToS16(const float (&in)[ALSA_BUFFER_SAMPLES_SIZE], std::int16_t *out);
-    static void convertF32ToS24(const float (&in)[PROCESS_SAMPLES_SIZE], std::uint8_t (&out)[PROCESS_SAMPLES_SIZE * 3]);
-    static void convertF32NonInterleavedToS24Interleaved(const float (&input)[PROCESS_SAMPLES_SIZE], std::uint8_t (&output)[PROCESS_SAMPLES_SIZE * 3]);
-    static void copyF32NonInterleavedToInterleaved(const float *left, const float *right, float (&out)[PROCESS_SAMPLES_SIZE]);
+    static void convertF32ToS24(const float (&in)[BLOCK_SAMPLES], std::uint8_t (&out)[BLOCK_SAMPLES * 3]);
+    static void convertF32NonInterleavedToS24Interleaved(const float (&input)[BLOCK_SAMPLES], std::uint8_t (&output)[BLOCK_SAMPLES * 3]);
+    static void copyF32NonInterleavedToInterleaved(const float *left, const float *right, float (&out)[BLOCK_SAMPLES]);
     static void lerpF32(const float *a, const float *b, float t, float *out, size_t size);
     static void reverseLerpF32(const float *a, const float *b, float t, float *out, size_t size);
-    static void multiplyRandomFactorAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, float factor);
-    static void multiplyRandomEnvelopeAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, const float *envelope);
-    static void multiplyFactorAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, std::array<float, PROCESS_FRAMES_SIZE> &swapBuffer, float factor);
+    static void multiplyRandomFactorAdditive(std::array<float, BLOCK_FRAMES> &buffer, float factor);
+    static void multiplyRandomEnvelopeAdditive(std::array<float, BLOCK_FRAMES> &buffer, const float *envelope);
+    static void multiplyFactorAdditive(std::array<float, BLOCK_FRAMES> &buffer, std::array<float, BLOCK_FRAMES> &swapBuffer, float factor);
     static void multiplyFactor(float *buffer, size_t size, float factor);
-    static void multiplyFactorEnvelopeAdditive(std::array<float, PROCESS_FRAMES_SIZE> &buffer, std::array<float, PROCESS_FRAMES_SIZE> &swapBuffer, float factor, const float *envelope);
+    static void multiplyFactorEnvelopeAdditive(std::array<float, BLOCK_FRAMES> &buffer, std::array<float, BLOCK_FRAMES> &swapBuffer, float factor, const float *envelope);
     static void add(float *to, const float *from, size_t size);
     template <bool RISING>
     static std::size_t exponential(float &level, float target, float c, float limit, float *out, std::size_t count);

@@ -31,7 +31,7 @@ RankWave::RankWave(AddSynth addSynth, const Scale& scale) : noteMin(addSynth.get
     const auto frequencyDenominator = addSynth.getFrequencyDenominator();
     auto modelAddSynth = std::make_shared<AddSynth>(addSynth);
     for (int i = noteMin; i <= noteMax; ++i) {
-        auto frequency = scale.getFrequencyForMidiNote(i);
+        auto frequency = scale.getHzForMidiNote(i);
         frequency = frequency * static_cast<float>(frequencyNumerator) / static_cast<float>(frequencyDenominator);
         staticPipes.push_back(std::make_shared<StaticPipe>(modelAddSynth, i - noteMin, frequency));
     }

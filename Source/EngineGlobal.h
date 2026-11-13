@@ -42,7 +42,7 @@ public:
     ~EngineGlobal() = default;
 
     void pushMidi(const MidiData& midiData) { push(midiData); }
-    void process(float (&out)[PROCESS_SAMPLES_SIZE]);
+    void process(float (&out)[BLOCK_SAMPLES]);
 
     std::shared_ptr<Organ> getOrgan() { return organ; }
 

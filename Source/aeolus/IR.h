@@ -48,5 +48,5 @@ public:
 
 struct IRs {
     std::vector<IR> irs{};
-    int longestIRLength{};
+    int longestIRFrames{};
 };

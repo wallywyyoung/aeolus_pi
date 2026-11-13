@@ -39,13 +39,13 @@ EngineGlobal::EngineGlobal() {
     convolver.init(irs.irs[0]);
 }
 
-void EngineGlobal::process(float (&out)[PROCESS_SAMPLES_SIZE]) {
+void EngineGlobal::process(float (&out)[BLOCK_SAMPLES]) {
     // Midi / Configuration Block
     ProcessMidiBuffer();
     // Organ Block
     organ->process(out);
     // Reverb Block
-    convolver.process(&out[0], &out[PROCESS_FRAMES_SIZE]);
+    convolver.process(&out[0], &out[BLOCK_FRAMES]);
 }
 
 void EngineGlobal::generateWavetables() const {

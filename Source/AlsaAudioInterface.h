@@ -21,10 +21,11 @@
 
 #ifdef LINUX
 
+#include "MemoryConstants.h"
+#include <alsa/asoundlib.h>
+#include <atomic>
 #include <functional>
 #include <thread>
-#include <alsa/asoundlib.h>
-#include "MemoryConstants.h"
 
 class MidiData;
 
@@ -35,22 +36,22 @@ class AlsaAudioInterface {
         S16 = SND_PCM_FORMAT_S16_LE
     };
     static constexpr auto SAMPLE_FORMAT = S24;
-    static constexpr auto CONFIG_FILE = "./Resources/configs/audio.json";
+    static constexpr auto CONFIG_FILE   = "./Resources/configs/audio.json";
 
     struct AudioThreadObjects {
         std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio;
-        bool runningAudio = false;
-        snd_pcm_t* playback{};
+        std::atomic<bool>                                       runningAudio{ false };
+        snd_pcm_t                                              *playback{};
     };
-    alignas(CACHE_LINE_SIZE) AudioThreadObjects audioThreadObjects{};
+    alignas(CACHE_LINE_BYTES) AudioThreadObjects audioThreadObjects{};
     std::thread audioThread;
 
-    void initAudio(const std::string &deviceName);
-    void beginPlayback();
-    static void audioHandler(const AudioThreadObjects * a);
-    void endPlayback();
+    void        initAudio(const std::string &deviceName);
+    void        beginPlayback();
+    static void audioHandler(const AudioThreadObjects *a);
+    void        endPlayback();
 
-public:
+  public:
     explicit AlsaAudioInterface(std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio);
     ~AlsaAudioInterface();
 };

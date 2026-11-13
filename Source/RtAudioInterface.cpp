@@ -24,7 +24,7 @@
 #include "MemoryConstants.h"
 #include "aeolus/utilities/SimdUtilities.h"
 
-RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> &processAudio) : processAudio(processAudio) {
+RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[BLOCK_SAMPLES])> &processAudio) : processAudio(processAudio) {
     const auto sp = new RtAudio::StreamParameters();
     try {
 #ifdef MACOS
@@ -35,7 +35,7 @@ RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[PROCESS
         sp->deviceId = device->getDefaultOutputDevice();
         sp->nChannels = OUTPUT_CHANNELS;
         sp->firstChannel = 0;
-        auto frames = static_cast<unsigned int>(PROCESS_FRAMES_SIZE);
+        auto frames = static_cast<unsigned int>(BLOCK_FRAMES);
         device->openStream(sp, nullptr, RTAUDIO_SINT24, SAMPLE_RATE, &frames, audioHandler, this);
     } catch (const std::exception &e) {
         throw std::runtime_error(std::string("RtAudioInterface::initAudio(): ") + e.what());
@@ -46,12 +46,12 @@ RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[PROCESS
 
 int RtAudioInterface::audioHandler(void *outputBuffer, void *, const unsigned int nFrames, double, RtAudioStreamStatus, void *userData) {
     SimdUtilities::enableFlushToZero();
-    if (nFrames < PROCESS_FRAMES_SIZE) {
+    if (nFrames < BLOCK_FRAMES) {
         return 1;
     }
-    alignas(CACHE_LINE_SIZE) static float fBuffer[PROCESS_SAMPLES_SIZE];
+    alignas(CACHE_LINE_BYTES) static float fBuffer[BLOCK_SAMPLES];
     const auto a = static_cast<RtAudioInterface*>(userData);
-    auto* output = static_cast<uint8_t(*)[PROCESS_SAMPLES_SIZE * 3]>(outputBuffer);
+    auto* output = static_cast<uint8_t(*)[BLOCK_SAMPLES * 3]>(outputBuffer);
     a->processAudio(fBuffer);
     SimdUtilities::convertF32NonInterleavedToS24Interleaved(fBuffer, *output);
     SimdUtilities::disableFlushToZero();

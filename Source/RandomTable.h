@@ -9,8 +9,8 @@
 
 class RandomTable {
     constexpr static size_t TABLE_MEMORY_SIZE = 65536;
-    constexpr static size_t CACHE_LINE_FLOATS = CACHE_LINE_SIZE / sizeof(float);
-    alignas(CACHE_LINE_SIZE) float randomTable[TABLE_MEMORY_SIZE]{}; // static float array is guaranteed to be initialized to 0
+    constexpr static size_t CACHE_LINE_FLOATS = CACHE_LINE_BYTES / sizeof(float);
+    alignas(CACHE_LINE_BYTES) float randomTable[TABLE_MEMORY_SIZE]{}; // static float array is guaranteed to be initialized to 0
     size_t readIndex;
 
     RandomTable() {

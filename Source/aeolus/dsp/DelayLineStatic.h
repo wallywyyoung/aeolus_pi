@@ -52,9 +52,9 @@ class DelayLineStatic {
         arm_fill_f32(0.0f, circularBuffer.data(), circularBuffer.size());
     }
 
-    void process(std::array<float, PROCESS_SIZE> &src, const size_t delay) noexcept {
+    void process(std::array<float, PROCESS_SIZE> &src, const size_t delayFrames) noexcept {
         writeIndex            = (writeIndex + circularBuffer.size() - src.size()) % circularBuffer.size();
-        const auto delayIndex = (delay + writeIndex) % circularBuffer.size();
+        const auto delayIndex = (delayFrames + writeIndex) % circularBuffer.size();
         if (circularBuffer.size() - writeIndex >= src.size()) {
             std::reverse_copy(src.begin(), src.end(), &circularBuffer[writeIndex]);
         } else {
@@ -80,11 +80,11 @@ class DelayLineStatic {
         }
     }
 
-    void processLerpMono(std::array<float, PROCESS_SIZE> &src, const float delay) {
+    void processLerpMono(std::array<float, PROCESS_SIZE> &src, const float delayFrames) {
         float       integral;
-        const float fraction = std::modf(delay, &integral);
+        const float fraction = std::modf(delayFrames, &integral);
         if (fraction == 0.0f) {
-            process(src, delay);
+            process(src, delayFrames);
             return;
         }
         writeIndex            = (writeIndex + circularBuffer.size() - src.size()) % circularBuffer.size();

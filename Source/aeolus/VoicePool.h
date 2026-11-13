@@ -20,6 +20,8 @@
 #pragma once
 
 #include "aeolus/Voice.h"
+#include <array>
+#include <vector>
 
 template <size_t MAX_VOICES = 512>
 class VoicePool {

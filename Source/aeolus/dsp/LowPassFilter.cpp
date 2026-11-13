@@ -11,9 +11,9 @@ void LowPassFilter::reset() {
     std::fill_n(state, 2, 0.0f);
 }
 
-void LowPassFilter::calculateCoefficients(const float cutoffFrequency) {
+void LowPassFilter::calculateCoefficients(const float cutoffHz) {
     constexpr auto q2r   = 1.0f / (0.7073f * 2.0f);
-    const auto     w0    = 2.0f * std::numbers::pi_v<float> * cutoffFrequency * SAMPLE_RATE_R;
+    const auto     w0    = 2.0f * std::numbers::pi_v<float> * cutoffHz * SAMPLE_RATE_R;
     const auto     alpha = arm_sin_f32(w0) * q2r;
     const auto     cosW0 = arm_cos_f32(w0);
     coefficients[0]      = (1.0f - cosW0) * 0.5f;   // b0
@@ -32,5 +32,5 @@ void LowPassFilter::calculateCoefficients(const float cutoffFrequency) {
 }
 
 void LowPassFilter::process(const float32_t *in, float *out) {
-    arm_biquad_cascade_df2T_f32(&biquadInstance, in, out, PROCESS_FRAMES_SIZE);
+    arm_biquad_cascade_df2T_f32(&biquadInstance, in, out, BLOCK_FRAMES);
 }

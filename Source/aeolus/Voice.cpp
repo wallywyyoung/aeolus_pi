@@ -25,9 +25,9 @@ void Voice::init(const std::shared_ptr<StaticPipe>& staticPipe, const float &out
     state.init(staticPipe.get(), outputGain, chiffGain);
     stopIndex = newStopIndex;
     spatialSource.init(staticPipe->getNote(), static_cast<float>(staticPipe->getModel()->getFrequencyDenominator()), static_cast<float>(staticPipe->getModel()->getFrequencyNumerator()));
-    const auto freq = staticPipe->getPipeFrequency();
-    const float att = 1.0f - expf(-freq * FREQUENCY_ROLLOFF);
-    chiff.init(freq, std::min<float>(1.0f, BASE_CHIFF_INTENSITY * chiffGain * att), spatialSource.getPostFxSamplesCount() + static_cast<int>(Division::TREMULANT_DELAY_LENGTH));
+    const auto frequencyHz = staticPipe->getPipeHz();
+    const float att = 1.0f - expf(-frequencyHz / CHIFF_ROLLOFF_HZ);
+    chiff.init(frequencyHz, std::min<float>(1.0f, BASE_CHIFF_INTENSITY * chiffGain * att), spatialSource.getPostFxFrames() + static_cast<int>(Division::TREMULANT_DELAY_FRAMES));
 }
 
 void Voice::release() {
@@ -38,7 +38,7 @@ void Voice::release() {
     chiff.release();
 }
 
-void Voice::process(StaticAudioBuffer<PROCESS_FRAMES_SIZE, OUTPUT_CHANNELS> &out) {
+void Voice::process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out) {
     state.playMono(buffer);
     chiff.process(state, buffer);
     spatialSource.process(buffer, out);

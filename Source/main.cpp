@@ -42,10 +42,10 @@ int main (int, char*[]) {
     auto engineGlobal = new EngineGlobal();
 #ifdef LINUX
     const auto midiInterface = new AlsaMidiInterface([engineGlobal](const MidiData& midiData){ engineGlobal->pushMidi(midiData); });
-    const auto audioInterface = new AlsaAudioInterface([engineGlobal](float (&out)[PROCESS_SAMPLES_SIZE]){ engineGlobal->process(out); });
+    const auto audioInterface = new AlsaAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]){ engineGlobal->process(out); });
 #elifdef MACOS
     const auto midiInterface = new RtMidiInterface([engineGlobal](const MidiData& midiData){ engineGlobal->pushMidi(midiData); });
-    const auto audioInterface = new RtAudioInterface([engineGlobal](float (&out)[PROCESS_SAMPLES_SIZE]){ engineGlobal->process(out); });
+    const auto audioInterface = new RtAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]){ engineGlobal->process(out); });
     #endif
     RestManager::runServer(engineGlobal->getOrgan());
     delete audioInterface;

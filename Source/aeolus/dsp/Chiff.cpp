@@ -23,9 +23,9 @@
 #include <array>
 #include <random>
 
-void Chiff::process(const PipeState &state, std::array<float, PROCESS_FRAMES_SIZE> &buffer) {
+void Chiff::process(const PipeState &state, std::array<float, BLOCK_FRAMES> &buffer) {
     if (state.envelopeState == PipeState::OVER) {
-        framesUntilRelease -= std::min(framesUntilRelease, static_cast<size_t>(PROCESS_FRAMES_SIZE));
+        framesUntilRelease -= std::min(framesUntilRelease, static_cast<size_t>(BLOCK_FRAMES));
     }
 
     delayLine.process(buffer, chiffDelayFrameCount);
@@ -33,30 +33,30 @@ void Chiff::process(const PipeState &state, std::array<float, PROCESS_FRAMES_SIZ
         sample *= state.outputGain;
     }
 
-    const bool chiffSounding      = gain > 0.0F && envelope.state() != dsp::Envelope::Off && (envelope.state() < dsp::Envelope::Sustain || envelope.level() * gain >= SILENT_LEVEL);
+    const bool chiffSounding      = gain > 0.0F && envelope.state() != dsp::Envelope::Off && (envelope.state() < dsp::Envelope::Sustain || envelope.level() * gain >= SILENT_GAIN);
     const bool turbulenceSounding = gain > 0.0F && noiseEnvelope.state() != dsp::Envelope::Off;
     if (!chiffSounding && !turbulenceSounding) {
         return;
     }
 
-    std::array<float, PROCESS_FRAMES_SIZE> turbulenceLevels;
-    noiseEnvelope.next(turbulenceLevels.data(), PROCESS_FRAMES_SIZE);
-    SimdUtilities::multiplyFactor(turbulenceLevels.data(), PROCESS_FRAMES_SIZE, gain);
+    std::array<float, BLOCK_FRAMES> turbulenceLevels;
+    noiseEnvelope.next(turbulenceLevels.data(), BLOCK_FRAMES);
+    SimdUtilities::multiplyFactor(turbulenceLevels.data(), BLOCK_FRAMES, gain);
     SimdUtilities::multiplyRandomEnvelopeAdditive(buffer, turbulenceLevels.data());
 
     if (!chiffSounding) {
         return;
     }
 
-    std::array<float, PROCESS_FRAMES_SIZE> chiffLevels;
-    std::array<float, PROCESS_FRAMES_SIZE> delayed;
-    envelope.next(chiffLevels.data(), PROCESS_FRAMES_SIZE);
+    std::array<float, BLOCK_FRAMES> chiffLevels;
+    std::array<float, BLOCK_FRAMES> delayed;
+    envelope.next(chiffLevels.data(), BLOCK_FRAMES);
 
-    const auto noise = RandomTable::getInstance().getRandoms<PROCESS_FRAMES_SIZE>();
-    std::copy_n(noise, PROCESS_FRAMES_SIZE, swapBuffer.begin());
-    std::copy_n(noise, PROCESS_FRAMES_SIZE, delayed.begin());
-    pipeResonator.processLerpMono(delayed, resonatorDelay);
-    SimdUtilities::add(swapBuffer.data(), delayed.data(), PROCESS_FRAMES_SIZE);
+    const auto noise = RandomTable::getInstance().getRandoms<BLOCK_FRAMES>();
+    std::copy_n(noise, BLOCK_FRAMES, swapBuffer.begin());
+    std::copy_n(noise, BLOCK_FRAMES, delayed.begin());
+    pipeResonator.processLerpMono(delayed, resonatorDelayFrames);
+    SimdUtilities::add(swapBuffer.data(), delayed.data(), BLOCK_FRAMES);
     lowPassFilter.process(swapBuffer.data(), swapBuffer.data());
     SimdUtilities::multiplyFactorEnvelopeAdditive(buffer, swapBuffer, gain * state.outputGain, chiffLevels.data());
 }

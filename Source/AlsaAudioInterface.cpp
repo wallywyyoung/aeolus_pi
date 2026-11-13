@@ -20,25 +20,28 @@
 #ifdef LINUX
 
 #include "AlsaAudioInterface.h"
+#include "aeolus/utilities/SimdUtilities.h"
 #include <alsa/asoundlib.h>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
-#include "aeolus/utilities/SimdUtilities.h"
 
 using namespace std::literals::chrono_literals;
 
-AlsaAudioInterface::AlsaAudioInterface(std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio) : audioThreadObjects{ processAudio } {
+AlsaAudioInterface::AlsaAudioInterface(std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio)
+    : audioThreadObjects{ processAudio } {
     std::ifstream stream(CONFIG_FILE);
-    auto config = nlohmann::json::parse(stream);
-    auto playbackDeviceName = static_cast<std::string>(config["playbackDeviceName"]);
+    auto          config             = nlohmann::json::parse(stream);
+    auto          playbackDeviceName = static_cast<std::string>(config["playbackDeviceName"]);
     initAudio(playbackDeviceName);
     beginPlayback();
 }
 
-AlsaAudioInterface::~AlsaAudioInterface() { endPlayback(); }
+AlsaAudioInterface::~AlsaAudioInterface() {
+    endPlayback();
+}
 
-static void AlsaErrorChecker(const int& error, const std::string& method) {
+static void AlsaErrorChecker(const int &error, const std::string &method) {
     if (error < 0) {
         throw std::runtime_error(method + " failed: " + static_cast<std::string>(snd_strerror(error)));
     }
@@ -47,7 +50,7 @@ static void AlsaErrorChecker(const int& error, const std::string& method) {
 void AlsaAudioInterface::initAudio(const std::string &deviceName) {
     AlsaErrorChecker(snd_pcm_open(&audioThreadObjects.playback, deviceName.c_str(), SND_PCM_STREAM_PLAYBACK, 0), "snd_pcm_open");
 
-    snd_pcm_hw_params_t* hwParams{};
+    snd_pcm_hw_params_t *hwParams{};
     AlsaErrorChecker(snd_pcm_hw_params_malloc(&hwParams), "snd_pcm_hw_params_malloc");
     AlsaErrorChecker(snd_pcm_hw_params_any(audioThreadObjects.playback, hwParams), "snd_pcm_hw_params_any");
 
@@ -64,18 +67,18 @@ void AlsaAudioInterface::initAudio(const std::string &deviceName) {
     AlsaErrorChecker(snd_pcm_hw_params_set_rate_near(audioThreadObjects.playback, hwParams, &sampleRate, nullptr), "snd_pcm_hw_params_set_rate_near");
     assert(sampleRate == SAMPLE_RATE);
     AlsaErrorChecker(snd_pcm_hw_params_set_channels(audioThreadObjects.playback, hwParams, OUTPUT_CHANNELS), "snd_pcm_hw_params_set_channels");
-    snd_pcm_uframes_t period = ALSA_PERIOD_SIZE;
-    auto periodDirection = 0;
-    AlsaErrorChecker(snd_pcm_hw_params_set_period_size_near(audioThreadObjects.playback, hwParams, &period, &periodDirection), "snd_pcm_hw_params_set_period_size_near");
-    assert(period == ALSA_PERIOD_SIZE);
+    snd_pcm_uframes_t periodFrames    = ALSA_PERIOD_FRAMES;
+    auto              periodDirection = 0;
+    AlsaErrorChecker(snd_pcm_hw_params_set_period_size_near(audioThreadObjects.playback, hwParams, &periodFrames, &periodDirection), "snd_pcm_hw_params_set_period_size_near");
+    assert(periodFrames == ALSA_PERIOD_FRAMES);
     AlsaErrorChecker(snd_pcm_hw_params_set_buffer_size(audioThreadObjects.playback, hwParams, ALSA_BUFFER_FRAMES_SIZE), "snd_pcm_hw_params_set_buffer_size");
     AlsaErrorChecker(snd_pcm_hw_params(audioThreadObjects.playback, hwParams), "snd_pcm_hw_params");
     snd_pcm_hw_params_free(hwParams);
 
-    snd_pcm_sw_params_t* swParams{};
+    snd_pcm_sw_params_t *swParams{};
     AlsaErrorChecker(snd_pcm_sw_params_malloc(&swParams), "snd_pcm_sw_params_malloc");
     AlsaErrorChecker(snd_pcm_sw_params_current(audioThreadObjects.playback, swParams), "snd_pcm_sw_params_current");
-    AlsaErrorChecker(snd_pcm_sw_params_set_start_threshold(audioThreadObjects.playback, swParams, ALSA_THRESHOLD), "snd_pcm_sw_params_set_start_threshold");
+    AlsaErrorChecker(snd_pcm_sw_params_set_start_threshold(audioThreadObjects.playback, swParams, ALSA_START_THRESHOLD_FRAMES), "snd_pcm_sw_params_set_start_threshold");
     AlsaErrorChecker(snd_pcm_sw_params_set_avail_min(audioThreadObjects.playback, swParams, ALSA_MINIMUM_FRAMES), "snd_pcm_sw_params_set_avail_min");
     AlsaErrorChecker(snd_pcm_sw_params(audioThreadObjects.playback, swParams), "snd_pcm_sw_params");
     snd_pcm_sw_params_free(swParams);
@@ -83,21 +86,21 @@ void AlsaAudioInterface::initAudio(const std::string &deviceName) {
     AlsaErrorChecker(snd_pcm_nonblock(audioThreadObjects.playback, 1), "snd_pcm_nonblock");
     AlsaErrorChecker(snd_pcm_prepare(audioThreadObjects.playback), "snd_pcm_prepare");
 
-    std::array<uint8_t, ALSA_PERIOD_SIZE * 3 * OUTPUT_CHANNELS> buffer;
+    std::array<uint8_t, ALSA_PERIOD_FRAMES * 3 * OUTPUT_CHANNELS> buffer;
     buffer.fill(0);
-    snd_pcm_writei(audioThreadObjects.playback, &buffer[0], ALSA_PERIOD_SIZE);
+    snd_pcm_writei(audioThreadObjects.playback, &buffer[0], ALSA_PERIOD_FRAMES);
 }
 
 void AlsaAudioInterface::beginPlayback() {
     audioThreadObjects.runningAudio = true;
-    audioThread = std::thread(&audioHandler, &audioThreadObjects);
+    audioThread                     = std::thread(&audioHandler, &audioThreadObjects);
 }
 
-void AlsaAudioInterface::audioHandler(const AudioThreadObjects * a) {
+void AlsaAudioInterface::audioHandler(const AudioThreadObjects *a) {
     SimdUtilities::enableFlushToZero();
-    snd_pcm_sframes_t available, written;
-    alignas(CACHE_LINE_SIZE) static float fBuffer[PROCESS_SAMPLES_SIZE];
-    alignas(CACHE_LINE_SIZE) static uint8_t oBuffer[PROCESS_SAMPLES_SIZE * 3];
+    snd_pcm_sframes_t                       available, written;
+    alignas(CACHE_LINE_BYTES) static float   fBuffer[PROCESS_SAMPLES_SIZE];
+    alignas(CACHE_LINE_BYTES) static uint8_t oBuffer[PROCESS_SAMPLES_SIZE * 3];
     do {
         available = snd_pcm_avail_update(a->playback);
         if (available < 0) {
@@ -105,14 +108,14 @@ void AlsaAudioInterface::audioHandler(const AudioThreadObjects * a) {
             AlsaErrorChecker(snd_pcm_recover(a->playback, available, 1), "snd_pcm_recover");
             continue;
         }
-        if (available < PROCESS_FRAMES_SIZE) {
+        if (available < BLOCK_FRAMES) {
             std::this_thread::sleep_for(100us);
             continue;
         }
 
         a->processAudio(fBuffer);
         SimdUtilities::convertF32NonInterleavedToS24Interleaved(fBuffer, oBuffer);
-        written = snd_pcm_writei(a->playback, oBuffer, PROCESS_FRAMES_SIZE);
+        written = snd_pcm_writei(a->playback, oBuffer, BLOCK_FRAMES);
 
         if (written < 0) {
             std::cerr << "snd_pcm_writei failed: " << snd_strerror(written) << std::endl;
@@ -120,7 +123,7 @@ void AlsaAudioInterface::audioHandler(const AudioThreadObjects * a) {
             continue;
         }
 
-        if (written != PROCESS_FRAMES_SIZE) {
+        if (written != BLOCK_FRAMES) {
             std::cerr << "Partial number of frames written." << std::endl;
         }
     } while (a->runningAudio);
