@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -34,21 +35,23 @@ class StaticPipe;
  * additive synth model.
  */
 class RankWave {
-public:
-    explicit RankWave(AddSynth model, const Scale& scale);
-    RankWave(const RankWave&) = delete;
-    RankWave& operator=(const RankWave& other) = delete;
+  public:
+    explicit RankWave(const AddSynth& model, const Scale &scale);
+    RankWave(const RankWave &)                 = delete;
+    RankWave &operator=(const RankWave &other) = delete;
 
-    [[nodiscard]] int getNoteMin() const noexcept { return noteMin; }
-    [[nodiscard]] int getNoteMax() const noexcept { return noteMax; }
+    [[nodiscard]] uint32_t getNoteMin() const noexcept {
+        return noteMin;
+    }
+    [[nodiscard]] uint32_t getNoteMax() const noexcept {
+        return noteMax;
+    }
 
-    void generateWavetables();
-    [[nodiscard]] std::shared_ptr<StaticPipe> getStaticPipe(const int &note);
+    void                                      generateWavetables();
+    [[nodiscard]] std::shared_ptr<StaticPipe> getStaticPipe(uint32_t note);
 
-private:
-    int noteMin;
-    int noteMax;
+  private:
+    uint32_t                                 noteMin;
+    uint32_t                                 noteMax;
     std::vector<std::shared_ptr<StaticPipe>> staticPipes{};
 };
-
-

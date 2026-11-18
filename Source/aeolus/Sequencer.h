@@ -28,17 +28,17 @@
  */
 class Sequencer {
 public:
-    constexpr static int SEQUENCER_BACKWARD_MIDI_KEY = 22;
-    constexpr static int SEQUENCER_FORWARD_MIDI_KEY = 23;
+    constexpr static uint32_t SEQUENCER_BACKWARD_MIDI_KEY = 22U;
+    constexpr static uint32_t SEQUENCER_FORWARD_MIDI_KEY = 23U;
 
     Sequencer() = delete;
-    explicit Sequencer(Organ& engine, int numSteps = 32);
+    explicit Sequencer(Organ &engine, uint32_t numSteps = 32U);
 
-    [[nodiscard]] int getStepsCount() const noexcept { return static_cast<int>(steps.size()); }
-    [[nodiscard]] int getCurrentStep() const noexcept { return currentStep; }
+    [[nodiscard]] uint32_t getStepsCount() const noexcept { return static_cast<uint32_t>(steps.size()); }
+    [[nodiscard]] uint32_t getCurrentStep() const noexcept { return currentStep; }
     void captureStateToCurrentStep();
-    void captureStateToStep(int index);
-    void setStep(int index, bool captureCurrentState = true);
+    void captureStateToStep(uint32_t index);
+    void setStep(uint32_t index, bool captureCurrentState = true);
     void stepBackward();
     void stepForward();
     void setCurrentStepDirty() noexcept { dirty = true; } ///< Set this any time a division changes a value that affects DivisionCoupler.
@@ -47,7 +47,7 @@ public:
 private:
     Organ& engine;
     std::vector<Organ::GlobalPiston> steps;
-    std::atomic<int> currentStep;
+    std::atomic<uint32_t> currentStep;
     bool dirty;
 };
 

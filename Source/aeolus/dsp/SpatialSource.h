@@ -43,11 +43,11 @@ class SpatialSource {
 
     SpatialSource() = default;
 
-    void                 init(int note, float fd, float fn);
+    void                 init(uint32_t note, float fd, float fn);
     void                 reset();
     void                 process(const std::array<float, BLOCK_FRAMES> &in, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out);
     void                 recalculate();
-    [[nodiscard]] size_t getPostFxFrames() const;
+    [[nodiscard]] uint32_t getPostFxFrames() const;
 
   private:
     constexpr static auto PIPE_SPACING_METRES_PER_SEMITONE = 0.15f;
@@ -61,8 +61,8 @@ class SpatialSource {
     float    listenerLeftRightSpacingMetres{ 0.3f };
 
     DelayLine delayLine{};
-    int       leftDelayFrames{};
-    int       rightDelayFrames{};
+    uint32_t  leftDelayFrames{};
+    uint32_t  rightDelayFrames{};
     float     leftGain{};
     float     rightGain{};
 

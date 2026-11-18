@@ -33,48 +33,51 @@
 class Chiff {
   public:
     Chiff() = default;
-    // TODO: Test chiff audio.
-    void init(const float &frequencyHz, const float &chiffGain, const size_t &surroundingFrames) {
+
+    void init(const float frequencyHz, const float chiffGain, const uint32_t surroundingFrames) {
         delayLine.reset();
         pipeResonator.reset();
         lowPassFilter.reset();
         const auto periodSeconds = 1.0F / frequencyHz;
-        resonatorDelayFrames           = SAMPLE_RATE_F * periodSeconds;
+        resonatorDelayFrames     = SAMPLE_RATE_F * periodSeconds;
         lowPassFilter.calculateCoefficients(std::fmin(MAX_FRACTION_OF_SAMPLE_RATE * SAMPLE_RATE_F, frequencyHz * 4.0F));
         envelope.init({ .attackSeconds = 5.0f * periodSeconds, .decaySeconds = 100.0f * periodSeconds, .sustainLevel = 0.01f, .releaseSeconds = 100.0f * periodSeconds });
         noiseEnvelope.init(TURBULENCE_TRIGGER);
-        chiffDelayFrameCount = static_cast<size_t>(std::min<float>(static_cast<float>(DELAY_LINE_FRAMES - BLOCK_FRAMES), 0.5f * periodSeconds * SAMPLE_RATE_F));
+        chiffDelayFrameCount = static_cast<uint32_t>(std::min<float>(static_cast<float>(DELAY_LINE_FRAMES - BLOCK_FRAMES), 0.5f * periodSeconds * SAMPLE_RATE_F));
         framesUntilRelease   = surroundingFrames + OUTPUT_CHANNELS * chiffDelayFrameCount;
         gain                 = chiffGain;
     }
 
     void process(const PipeState &state, std::array<float, BLOCK_FRAMES> &buffer);
+
     void release() {
         noiseEnvelope.release();
         envelope.release();
     }
-    [[nodiscard]] size_t getDelaySampleCount() const {
+
+    [[nodiscard]] uint32_t getDelaySampleCount() const {
         return chiffDelayFrameCount;
     }
+
     [[nodiscard]] bool isOver() const noexcept {
         return framesUntilRelease == 0;
     }
 
   private:
-    constexpr static size_t                                     DELAY_LINE_FRAMES     = 2048;
-    constexpr static size_t                                     RESONATOR_LINE_FRAMES = 4096;
+    constexpr static size_t                              DELAY_LINE_FRAMES     = 2048;
+    constexpr static size_t                              RESONATOR_LINE_FRAMES = 4096;
     DelayLineStatic<DELAY_LINE_FRAMES, BLOCK_FRAMES>     delayLine{};
     DelayLineStatic<RESONATOR_LINE_FRAMES, BLOCK_FRAMES> pipeResonator{};
-    constexpr static dsp::Envelope::Trigger                     TURBULENCE_TRIGGER{ 0.01F, 0.0F, 1.0F, 0.02F }; // 10ms in, held, 20ms out
-    constexpr static float                                      SILENT_GAIN = 1e-5F;
-    LowPassFilter                                               lowPassFilter{};
-    dsp::Envelope                                               noiseEnvelope{
+    constexpr static dsp::Envelope::Trigger              TURBULENCE_TRIGGER{ 0.01F, 0.0F, 1.0F, 0.02F }; // 10ms in, held, 20ms out
+    constexpr static float                               SILENT_GAIN = 1e-5F;
+    LowPassFilter                                        lowPassFilter{};
+    dsp::Envelope                                        noiseEnvelope{
         { TURBULENCE_TRIGGER }
     };
-    dsp::Envelope                          envelope{};
-    float                                  gain{};
-    float                                  resonatorDelayFrames{};
-    size_t                                 chiffDelayFrameCount{};
-    size_t                                 framesUntilRelease{}; ///< Counter to account for the delayed sound before recycling the voice.
+    dsp::Envelope                   envelope{};
+    float                           gain{};
+    float                           resonatorDelayFrames{};
+    uint32_t                        chiffDelayFrameCount{};
+    uint32_t                        framesUntilRelease{}; ///< Counter to account for the delayed sound before recycling the voice.
     std::array<float, BLOCK_FRAMES> swapBuffer{};
 };

@@ -68,9 +68,9 @@ void StopFactory::addZone(Stop &stop, const std::vector<std::shared_ptr<RankWave
         return;
     }
     Stop::Zone zone{};
-    zone.keyRange = Range(rw[0]->getNoteMin(), rw[0]->getNoteMax() + 1);
+    zone.keyRange = Range(rw[0]->getNoteMin(), rw[0]->getNoteMax());
     for (auto ptr : rw) {
-        const Range range(ptr->getNoteMin(), ptr->getNoteMax() + 1);
+        const Range range(ptr->getNoteMin(), ptr->getNoteMax());
         zone.keyRange = zone.keyRange.getUnionWith(range);
         zone.rankWaves.push_back(ptr);
     }

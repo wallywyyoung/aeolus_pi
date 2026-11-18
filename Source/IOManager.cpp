@@ -45,7 +45,7 @@ IRs IOManager::loadIRs() {
         auto gain = static_cast<float>(jsonIr["gain"]);
         ir.applyGain(gain);
         irs.irs.push_back(ir);
-        irs.longestIRFrames = std::max(irs.longestIRFrames, audioFile.getNumSamplesPerChannel());
+        irs.longestIRFrames = std::max(irs.longestIRFrames, static_cast<uint32_t>(audioFile.getNumSamplesPerChannel()));
         path.clear();
     }
     return irs;
@@ -56,8 +56,11 @@ std::vector<std::byte> IOManager::readBinaryFile(const std::string &path) {
     if (!file.is_open()) {
         throw std::runtime_error("Failed to open file: " + path);
     }
-    const std::streamsize  size = file.tellg();
-    std::vector<std::byte> binary(size);
+    const std::streamsize size = file.tellg();
+    if (size < 0) {
+        throw std::runtime_error("Failed to size file: " + path);
+    }
+    std::vector<std::byte> binary(static_cast<size_t>(size));
     if (!file.read(reinterpret_cast<char *>(binary.data()), size)) {
         throw std::runtime_error("Failed to read file: " + path);
     }
@@ -87,14 +90,14 @@ std::vector<AddSynth> IOManager::loadPipes() {
 
 void IOManager::HN_func_fromJson(HN_func &hnFunc, nlohmann::json &v) {
     const auto count = std::min(hnFunc._h.size(), v.size());
-    for (auto i = 0; i < count; ++i) {
+    for (auto i = 0U; i < count; ++i) {
         N_func_fromJson(hnFunc._h[i], v[i]);
     }
 }
 
-void IOManager::HN_func_fromStream(HN_func &hnFunc, std::istream &stream, const int &nHarm) {
+void IOManager::HN_func_fromStream(HN_func &hnFunc, std::istream &stream, const uint32_t nHarm) {
     const auto m = std::min(hnFunc._h.size(), static_cast<size_t>(nHarm));
-    for (auto i = 0; i < m; ++i) {
+    for (auto i = 0U; i < m; ++i) {
         N_func_fromStream(hnFunc._h[i], stream);
     }
 }
@@ -103,7 +106,7 @@ void IOManager::N_func_fromJson(N_func &nFunc, const nlohmann::json &v) {
     nFunc._b = v["mask"];
     if (const auto &varr = v["values"]; varr.is_array()) {
         if (varr.size() >= nFunc._v.size()) {
-            for (auto i = 0; i < nFunc._v.size(); ++i) {
+            for (auto i = 0U; i < nFunc._v.size(); ++i) {
                 nFunc._v[i] = varr[i];
             }
         }
@@ -111,7 +114,7 @@ void IOManager::N_func_fromJson(N_func &nFunc, const nlohmann::json &v) {
 }
 
 void IOManager::N_func_fromStream(N_func &nFunc, std::istream &stream) {
-    stream.read(reinterpret_cast<char *>(&nFunc._b), sizeof(int));
+    stream.read(reinterpret_cast<char *>(&nFunc._b), sizeof(nFunc._b));
     for (auto &v : nFunc._v) {
         stream.read(reinterpret_cast<char *>(&v), sizeof(float));
     }
@@ -125,7 +128,7 @@ void IOManager::addsynthFromJson(const std::filesystem::directory_entry &entry, 
     const auto tempPath = entry.path().filename().stem().string();
     addsynth.fileName   = tempPath.substr(0, tempPath.length() - 4);
 
-    const int version = v["version"];
+    const uint32_t version = v["version"];
 
     addsynth.noteMinimum = v["note_min"];
     addsynth.noteMaximum = v["note_max"];
@@ -170,21 +173,21 @@ void IOManager::addsynthFromBinary(const std::filesystem::directory_entry &entry
     if (strncmp(header, "AEOLUS", 6) != 0)
         throw std::runtime_error("Invalid header signature");
 
-    const int version = header[7];
-    int       nHarm   = header[26];
+    const auto version = static_cast<uint8_t>(header[7]);
+    auto       nHarm   = static_cast<uint8_t>(header[26]);
 
     if (nHarm == 0) {
         nHarm = deprecated::N_HARM;
     }
 
-    addsynth.noteMinimum = header[28];
-    addsynth.noteMaximum = header[29];
+    addsynth.noteMinimum = static_cast<uint8_t>(header[28]);
+    addsynth.noteMaximum = static_cast<uint8_t>(header[29]);
 
     if (addsynth.noteMaximum == deprecated::NOTE_MAX)
         addsynth.noteMaximum = AddSynth::NOTE_MAXIMUM;
 
-    addsynth.frequencyNumerator   = header[30];
-    addsynth.frequencyDenominator = header[31];
+    addsynth.frequencyNumerator   = static_cast<uint8_t>(header[30]);
+    addsynth.frequencyDenominator = static_cast<uint8_t>(header[31]);
 
     char ch;
     while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF

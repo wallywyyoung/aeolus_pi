@@ -22,6 +22,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 
 /**
  * @brief Interpolated per-note look-up table.
@@ -30,31 +31,28 @@
  * N_NOTES points. Notes in between get interpolated linearly.
  */
 
-class N_func final
-{
-public:
+class N_func final {
+  public:
     /// Number of notes used in parameters look-up table.
-    constexpr static int N_NOTES = 11;
+    constexpr static uint32_t N_NOTES = 11U;
 
-    explicit N_func(const float& v);
+    explicit N_func(float v);
     N_func() = default;
 
-    void setValue(int idx, float v);    // setv(i, v)
-    void clearValue(int idx);           // clrv(i)
-    [[nodiscard]] float getValue(int idx) const;      // vs(i)
-    [[nodiscard]] bool isSet(int idx) const;          // st(i)
+    void                setValue(uint32_t idx, float v); // setv(i, v)
+    void                clearValue(uint32_t idx);        // clrv(i)
+    [[nodiscard]] float getValue(uint32_t idx) const;    // vs(i)
+    [[nodiscard]] bool  isSet(uint32_t idx) const;       // st(i)
 
     /// Returns interpolated value for a note number (starting from 0).
-    float operator[](int note) const;   // vi(n)
+    float operator[](uint32_t note) const; // vi(n)
 
-private:
+  private:
     /// Gap between the N_NOTES notes within the look-up tables.
-    constexpr static int NOTES_GAP = 6;
+    constexpr static uint32_t NOTES_GAP = 6U;
 
-    int _b{16};
+    uint32_t                   _b{ 16U };
     std::array<float, N_NOTES> _v{};
 
     friend class IOManager;
 };
-
-

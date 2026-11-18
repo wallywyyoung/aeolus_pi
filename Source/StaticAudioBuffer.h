@@ -31,8 +31,8 @@ public:
     StaticAudioBuffer() = default;
     ~StaticAudioBuffer() = default;
 
-    float* getWritePointer(const int channel) { return &audioBuffer[channel * SIZE]; }
-    [[nodiscard]] const float* getReadPointer(const int channel, const int offset = 0) const  { return &audioBuffer[channel * SIZE + offset]; }
+    float* getWritePointer(const uint32_t channel) { return &audioBuffer[channel * SIZE]; }
+    [[nodiscard]] const float* getReadPointer(const uint32_t channel, const uint32_t offset = 0U) const  { return &audioBuffer[channel * SIZE + offset]; }
     void addFrom(const StaticAudioBuffer &from) { SimdUtilities::add(audioBuffer.data(), from.audioBuffer.data(), SIZE * CHANNELS); }
     void clear()  { audioBuffer.fill(0.0f); }
 };

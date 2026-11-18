@@ -49,7 +49,7 @@ class DelayLineStatic {
 
     void reset() {
         writeIndex = 0;
-        arm_fill_f32(0.0f, circularBuffer.data(), circularBuffer.size());
+        arm_fill_f32(0.0f, circularBuffer.data(), static_cast<uint32_t>(circularBuffer.size()));
     }
 
     void process(std::array<float, PROCESS_SIZE> &src, const size_t delayFrames) noexcept {
@@ -84,7 +84,7 @@ class DelayLineStatic {
         float       integral;
         const float fraction = std::modf(delayFrames, &integral);
         if (fraction == 0.0f) {
-            process(src, delayFrames);
+            process(src, static_cast<size_t>(integral));
             return;
         }
         writeIndex            = (writeIndex + circularBuffer.size() - src.size()) % circularBuffer.size();

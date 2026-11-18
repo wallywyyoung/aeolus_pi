@@ -19,10 +19,10 @@
 // ----------------------------------------------------------------------------
 
 #include "aeolus/DivisionFactory.h"
-#include <filesystem>
-#include <fstream>
 #include "aeolus/Organ.h"
 #include "aeolus/StopFactory.h"
+#include <filesystem>
+#include <fstream>
 
 void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divisions, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName, std::shared_ptr<VoicePool<>> voicePool) {
     const std::filesystem::path configFile = "./Resources/configs/default_organ.json";
@@ -30,19 +30,19 @@ void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divis
         return;
     }
     std::ifstream stream(configFile);
-    auto json = nlohmann::json::parse(stream);
+    auto          json = nlohmann::json::parse(stream);
     if (!json["divisions"].is_array()) {
         return;
     }
     divisions.reserve(json.count("divisions"));
     for (auto divisionDef : json["divisions"]) {
-        auto division = initFromJson(divisionDef, getStopByName);
+        auto division       = initFromJson(divisionDef, getStopByName);
         division->voicePool = voicePool;
         divisions.push_back(std::move(division));
     }
-    for (auto& division : divisions) {
+    for (auto &division : divisions) {
         for (auto &divisionName : division->linkedDivisionNames) {
-            auto it = std::ranges::find_if(divisions,[&](const std::shared_ptr<Division>& d) { return d->name == divisionName; });
+            auto it = std::ranges::find_if(divisions, [&](const std::shared_ptr<Division> &d) { return d->name == divisionName; });
             if (it != divisions.end()) {
                 auto coupler = std::make_shared<Division::Coupler>(*it, false);
                 division->linkedDivisions.push_back(coupler);
@@ -55,22 +55,22 @@ void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divis
 std::shared_ptr<Division> DivisionFactory::initFromJson(nlohmann::json &json, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName) {
     auto division = std::make_shared<Division>();
 
-    division->name = json["name"];
+    division->name     = json["name"];
     division->mnemonic = json["mnemonic"];
 
     if (json.contains("link")) {
         division->linkedDivisionNames.reserve(json.count("link"));
         if (const auto link = json["link"]; link.is_array()) {
-            for (const auto& item : link)
+            for (const auto &item : link)
                 division->linkedDivisionNames.push_back(item);
         }
     }
 
-    division->hasSwell = json.contains("swell") && json["swell"];
+    division->hasSwell     = json.contains("swell") && json["swell"];
     division->hasTremulant = json.contains("tremulant") && json["tremulant"];
     division->tremulantLevel.setRange(0.0f, division->hasTremulant ? static_cast<float>(json["tremulant_level"]) : 0.0f);
 
     StopFactory::initFromJson(json, division->stops, getStopByName);
 
-    return std::move(division);
+    return division;
 }

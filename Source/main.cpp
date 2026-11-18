@@ -17,17 +17,18 @@
 //
 // ----------------------------------------------------------------------------
 
+#include "EngineGlobal.h"
+#include "RestManager.h"
 #include <csignal>
 #include <functional>
-#include "EngineGlobal.h"
-#include "RtMidiInterface.h"
-
 #ifdef LINUX
+#include "AlsaAudioInterface.h"
 #include "AlsaMidiInterface.h"
 #endif
-#include "AlsaAudioInterface.h"
+#ifdef MACOS
 #include "RtAudioInterface.h"
-#include "RestManager.h"
+#include "RtMidiInterface.h"
+#endif
 
 bool running = true;
 
@@ -36,21 +37,19 @@ void signalHandler(const int signal) {
     exit(signal);
 }
 
-int main (int, char*[]) {
+int main(int, char *[]) {
     std::signal(SIGTERM, signalHandler);
     std::signal(SIGINT, signalHandler);
     auto engineGlobal = new EngineGlobal();
 #ifdef LINUX
-    const auto midiInterface = new AlsaMidiInterface([engineGlobal](const MidiData& midiData){ engineGlobal->pushMidi(midiData); });
-    const auto audioInterface = new AlsaAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]){ engineGlobal->process(out); });
+    const auto midiInterface  = new AlsaMidiInterface([engineGlobal](const MidiData &midiData) { engineGlobal->pushMidi(midiData); });
+    const auto audioInterface = new AlsaAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]) { engineGlobal->process(out); });
 #elifdef MACOS
-    const auto midiInterface = new RtMidiInterface([engineGlobal](const MidiData& midiData){ engineGlobal->pushMidi(midiData); });
-    const auto audioInterface = new RtAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]){ engineGlobal->process(out); });
-    #endif
+    const auto midiInterface  = new RtMidiInterface([engineGlobal](const MidiData &midiData) { engineGlobal->pushMidi(midiData); });
+    const auto audioInterface = new RtAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]) { engineGlobal->process(out); });
+#endif
     RestManager::runServer(engineGlobal->getOrgan());
     delete audioInterface;
-#ifdef LINUX
     delete midiInterface;
-#endif
     delete engineGlobal;
 }

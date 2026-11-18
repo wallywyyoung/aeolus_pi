@@ -22,10 +22,10 @@
 #include "MemoryConstants.h"
 #include <cmath>
 
-float Scale::getHzForMidiNote(const int midiNote) const {
+float Scale::getHzForMidiNote(const uint32_t midiNote) const {
     const auto &scaleTable{ getTable() };
     // Base detune from tuning frequency.
     const float baseHz{ TUNING_HZ / scaleTable[9] };
     // Base note adjusted by detune, then scaled 2^n as octaves.
-    return std::ldexp(baseHz * scaleTable[midiNote % 12], midiNote / 12 - 5);
+    return std::ldexp(baseHz * scaleTable[midiNote % 12U], static_cast<int>(midiNote / 12U) - 5);
 }

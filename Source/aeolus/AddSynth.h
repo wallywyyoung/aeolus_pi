@@ -46,65 +46,65 @@ class AddSynth final {
     [[nodiscard]] const std::string &getComments() const noexcept {
         return comments;
     }
-    [[nodiscard]] int getNoteMinimum() const noexcept {
+    [[nodiscard]] uint32_t getNoteMinimum() const noexcept {
         return noteMinimum;
     }
-    [[nodiscard]] int getNoteMaximum() const noexcept {
+    [[nodiscard]] uint32_t getNoteMaximum() const noexcept {
         return noteMaximum;
     }
-    [[nodiscard]] float getNoteVolumeDb(const int &n) const noexcept {
+    [[nodiscard]] float getNoteVolumeDb(const uint32_t n) const noexcept {
         return noteVolumeDb[n];
     }
-    [[nodiscard]] float getNoteFrequencyOffset(const int &n) const noexcept {
+    [[nodiscard]] float getNoteFrequencyOffset(const uint32_t n) const noexcept {
         return noteFrequencyOffsetHz[n];
     }
-    [[nodiscard]] float getNoteAttackSeconds(const int &n) const noexcept {
+    [[nodiscard]] float getNoteAttackSeconds(const uint32_t n) const noexcept {
         return noteAttackSeconds[n];
     }
-    [[nodiscard]] float getNoteRandomisation(const int &n) const noexcept {
+    [[nodiscard]] float getNoteRandomisation(const uint32_t n) const noexcept {
         return noteFrequencyRandomisationHz[n];
     }
-    [[nodiscard]] float getNoteInstability(const int &n) const noexcept {
+    [[nodiscard]] float getNoteInstability(const uint32_t n) const noexcept {
         return noteInstability[n];
     }
-    [[nodiscard]] float getNoteAttackDetuneCents(const int &n) const noexcept {
+    [[nodiscard]] float getNoteAttackDetuneCents(const uint32_t n) const noexcept {
         return noteAttackDetuneCents[n];
     }
-    [[nodiscard]] float getNoteDecaySeconds(const int &n) const noexcept {
+    [[nodiscard]] float getNoteDecaySeconds(const uint32_t n) const noexcept {
         return noteDecaySeconds[n];
     }
-    [[nodiscard]] float getNoteDecayDetuneCents(const int &n) const noexcept {
+    [[nodiscard]] float getNoteDecayDetuneCents(const uint32_t n) const noexcept {
         return noteDecayDetuneCents[n];
     }
-    [[nodiscard]] float getHarmonicLevelDb(const int &h, const int &n) const noexcept {
+    [[nodiscard]] float getHarmonicLevelDb(const uint32_t h, const uint32_t n) const noexcept {
         return harmonicLevelDb[h][n];
     }
-    [[nodiscard]] float getHarmonicAttackSeconds(const int &h, const int &n) const noexcept {
+    [[nodiscard]] float getHarmonicAttackSeconds(const uint32_t h, const uint32_t n) const noexcept {
         return harmonicAttackSeconds[h][n];
     }
-    [[nodiscard]] float getHarmonicRandomisationDb(const int &h, const int &n) const noexcept {
+    [[nodiscard]] float getHarmonicRandomisationDb(const uint32_t h, const uint32_t n) const noexcept {
         return harmonicRandomisationDb[h][n];
     }
-    [[nodiscard]] float getHarmonicAttackProfile(const int &h, const int &n) const noexcept {
+    [[nodiscard]] float getHarmonicAttackProfile(const uint32_t h, const uint32_t n) const noexcept {
         return harmonicAttackProfile[h][n];
     }
-    [[nodiscard]] int getFrequencyNumerator() const noexcept {
+    [[nodiscard]] uint32_t getFrequencyNumerator() const noexcept {
         return frequencyNumerator;
     } // Frequency ratio numerator.
-    [[nodiscard]] int getFrequencyDenominator() const noexcept {
+    [[nodiscard]] uint32_t getFrequencyDenominator() const noexcept {
         return frequencyDenominator;
     } //  Frequency ratio denominator.
 
   private:
-    constexpr static auto   NOTE_MINIMUM     = 36; // Lowest possible note.
-    constexpr static auto   NOTE_MAXIMUM     = 96; // Highest possible note.
-    constexpr static auto   DEFAULT_VERSION  = 2;
-    constexpr static size_t HEADER_LENGTH    = 32;
-    constexpr static size_t STOP_NAME_LENGTH = 32;
-    constexpr static size_t COPYRIGHT_LENGTH = 56;
-    constexpr static size_t MNEMONIC_LENGTH  = 8;
-    constexpr static size_t COMMENTS_LENGTH  = 56;
-    constexpr static size_t RESERVED_LENGTH  = 8;
+    constexpr static auto   NOTE_MINIMUM     = 36U; // Lowest possible note.
+    constexpr static auto   NOTE_MAXIMUM     = 96U; // Highest possible note.
+    constexpr static auto   DEFAULT_VERSION  = 2U;
+    constexpr static size_t HEADER_LENGTH    = 32U;
+    constexpr static size_t STOP_NAME_LENGTH = 32U;
+    constexpr static size_t COPYRIGHT_LENGTH = 56U;
+    constexpr static size_t MNEMONIC_LENGTH  = 8U;
+    constexpr static size_t COMMENTS_LENGTH  = 56U;
+    constexpr static size_t RESERVED_LENGTH  = 8U;
     constexpr static size_t DATA_OFFSET      = HEADER_LENGTH + STOP_NAME_LENGTH + COPYRIGHT_LENGTH + MNEMONIC_LENGTH + COMMENTS_LENGTH + RESERVED_LENGTH;
 
     std::string fileName{};
@@ -113,10 +113,10 @@ class AddSynth final {
     std::string mnemonic{};
     std::string comments{};
 
-    int noteMinimum{ NOTE_MINIMUM }; // _n0;
-    int noteMaximum{ NOTE_MAXIMUM }; // _n1;
-    int frequencyNumerator{ 1 };
-    int frequencyDenominator{ 1 };
+    uint32_t noteMinimum{ NOTE_MINIMUM }; // _n0;
+    uint32_t noteMaximum{ NOTE_MAXIMUM }; // _n1;
+    uint32_t frequencyNumerator{ 1U };
+    uint32_t frequencyDenominator{ 1U };
 
     N_func  noteVolumeDb{ -20.0f };
     N_func  noteFrequencyOffsetHz{ 0.0f };

@@ -23,7 +23,7 @@
 #include <array>
 #include <vector>
 
-template <size_t MAX_VOICES = 512>
+template <size_t MAX_VOICES = 512U>
 class VoicePool {
     std::array<Voice, MAX_VOICES> pool{};
     std::vector<Voice *>          freeVoices;
@@ -35,7 +35,7 @@ class VoicePool {
         }
     }
 
-    Voice *getVoice(const std::shared_ptr<StaticPipe> &pipeWave, const float &outputGain, const float &chiffGain, const int stopIndex) {
+    Voice *getVoice(const std::shared_ptr<StaticPipe> &pipeWave, const float outputGain, const float chiffGain, const uint32_t stopIndex) {
         if (freeVoices.empty()) {
             return nullptr;
         }

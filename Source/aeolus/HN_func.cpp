@@ -21,45 +21,45 @@
 
 #include "aeolus/HN_func.h"
 
-HN_func::HN_func(const float& v) {
+HN_func::HN_func(const float v) {
     const auto vn = N_func(v);
     _h.fill(vn);
 }
 
-void HN_func::setValue(const int idx, const float v){
-    assert(idx < N_func::N_NOTES && idx >= 0);
+void HN_func::setValue(const uint32_t idx, const float v) {
+    assert(idx < N_func::N_NOTES);
     for (auto& h: _h) {
         h.setValue(idx, v);
     }
 }
 
-void HN_func::setValue(const int harm, const int idx, const float v) {
-    assert(idx < N_func::N_NOTES && idx >= 0);
-    assert(harm < _h.size() && harm >= 0);
+void HN_func::setValue(const uint32_t harm, const uint32_t idx, const float v) {
+    assert(idx < N_func::N_NOTES);
+    assert(harm < _h.size());
     _h[harm].setValue(idx, v);
 }
 
-void HN_func::clearValue(const int idx) {
-    assert(idx < N_func::N_NOTES && idx >= 0);
+void HN_func::clearValue(const uint32_t idx) {
+    assert(idx < N_func::N_NOTES);
     for (auto& h : _h) {
         h.clearValue(idx);
     }
 }
 
-void HN_func::clearValue(const int harm, const int idx) {
-    assert(idx < N_func::N_NOTES && idx >= 0);
-    assert(harm < _h.size() && harm >= 0);
+void HN_func::clearValue(const uint32_t harm, const uint32_t idx) {
+    assert(idx < N_func::N_NOTES);
+    assert(harm < _h.size());
     _h[harm].clearValue(idx);
 }
 
-float HN_func::getValue(const int harm, const int idx) const {
-    assert(idx < N_func::N_NOTES && idx >= 0);
-    assert(harm < _h.size() && harm >= 0);
+float HN_func::getValue(const uint32_t harm, const uint32_t idx) const {
+    assert(idx < N_func::N_NOTES);
+    assert(harm < _h.size());
     return _h[harm].getValue(idx);
 }
 
-bool HN_func::isSet(const int harm, const int idx) const {
-    assert(idx < N_func::N_NOTES && idx >= 0);
-    assert(harm < _h.size() && harm >= 0);
+bool HN_func::isSet(const uint32_t harm, const uint32_t idx) const {
+    assert(idx < N_func::N_NOTES);
+    assert(harm < _h.size());
     return _h[harm].isSet(idx);
 }

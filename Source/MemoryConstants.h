@@ -20,6 +20,7 @@
 #pragma once
 #include <bit>
 #include <cstddef>
+#include <cstdint>
 
 /// Processing sample rate.
 /// There are few harmonics generated, so can be set this low.
@@ -33,18 +34,18 @@ enum Channels {
     Stereo = 2
 };
 
-constexpr static Channels       OUTPUT_CHANNELS             = Stereo;                                    ///< Number of channels in output buffer.
-constexpr static SampleRate     SAMPLE_RATE                 = kHz48000;                                  ///< The sample rate.
-constexpr static float          SAMPLE_RATE_F               = static_cast<float>(SAMPLE_RATE);           ///< Float of sample rate.
-constexpr static float          SAMPLE_RATE_R               = 1.0f / SAMPLE_RATE_F;                      ///< Float inversion of sample rate.
-constexpr static size_t         BLOCK_FRAMES                = 128;                                       ///< Number of frames batch processed. PoT.
-constexpr static int            BLOCK_SAMPLES               = BLOCK_FRAMES * 2;                          ///< Number of samples batch processed. PoT.
-constexpr static int            ALSA_PERIOD_FRAMES          = BLOCK_FRAMES;                              ///< ALSA period size. PoT.
-constexpr static int            ALSA_MINIMUM_FRAMES         = BLOCK_FRAMES;                              ///< Minimum number of frames to be available from ALSA.
-constexpr static int            ALSA_START_THRESHOLD_FRAMES = ALSA_PERIOD_FRAMES * 2;                    ///< Number of frames before ALSA begins playback.
-constexpr static int            ALSA_BUFFER_FRAMES_SIZE     = ALSA_PERIOD_FRAMES * 4;                    ///< Number of frames in output buffer.
-constexpr static int            ALSA_BUFFER_SAMPLES_SIZE    = ALSA_BUFFER_FRAMES_SIZE * OUTPUT_CHANNELS; ///< Number of samples in output buffer.
-static constexpr unsigned short CACHE_LINE_BYTES            = 64;                                        ///< Cache alignment for Raspberry Pi 4B
-constexpr static auto           TUNING_HZ                   = 440.0f;                                    /// mid-A tuning frequency.
-static constexpr auto           MAX_FRACTION_OF_SAMPLE_RATE = 0.5F - 0.05F;
+constexpr static Channels   OUTPUT_CHANNELS             = Stereo;                                    ///< Number of channels in output buffer.
+constexpr static SampleRate SAMPLE_RATE                 = kHz48000;                                  ///< The sample rate.
+constexpr static float      SAMPLE_RATE_F               = static_cast<float>(SAMPLE_RATE);           ///< Float of sample rate.
+constexpr static float      SAMPLE_RATE_R               = 1.0f / SAMPLE_RATE_F;                      ///< Float inversion of sample rate.
+constexpr static uint32_t   BLOCK_FRAMES                = 128;                                       ///< Number of frames batch processed. PoT.
+constexpr static uint32_t   BLOCK_SAMPLES               = BLOCK_FRAMES * 2;                          ///< Number of samples batch processed. PoT.
+constexpr static uint32_t   ALSA_PERIOD_FRAMES          = BLOCK_FRAMES;                              ///< ALSA period size. PoT.
+constexpr static uint32_t   ALSA_MINIMUM_FRAMES         = BLOCK_FRAMES;                              ///< Minimum number of frames to be available from ALSA.
+constexpr static uint32_t   ALSA_START_THRESHOLD_FRAMES = ALSA_PERIOD_FRAMES * 2;                    ///< Number of frames before ALSA begins playback.
+constexpr static uint32_t   ALSA_BUFFER_FRAMES_SIZE     = ALSA_PERIOD_FRAMES * 4;                    ///< Number of frames in output buffer.
+constexpr static uint32_t   ALSA_BUFFER_SAMPLES_SIZE    = ALSA_BUFFER_FRAMES_SIZE * OUTPUT_CHANNELS; ///< Number of samples in output buffer.
+static constexpr uint32_t   CACHE_LINE_BYTES            = 64;                                        ///< Cache alignment for Raspberry Pi 4B
+constexpr static float      TUNING_HZ                   = 440.0f;                                    /// mid-A tuning frequency.
+static constexpr float      MAX_FRACTION_OF_SAMPLE_RATE = 0.5F - 0.05F;
 static_assert(std::has_single_bit(BLOCK_FRAMES), "BLOCK_FRAMES must be a power of two.");

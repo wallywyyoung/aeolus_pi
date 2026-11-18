@@ -23,19 +23,19 @@
 #include "aeolus/utilities/SimdUtilities.h"
 #include <memory>
 
-Organ::Organ(const std::function<std::shared_ptr<RankWave>(const std::string&)> &getStopByName) {
+Organ::Organ(const std::function<std::shared_ptr<RankWave>(const std::string &)> &getStopByName) {
     DivisionFactory::initFromJson(divisions, getStopByName, voicePool);
 }
 
-void Organ::setDivisionNoteOn(const int &division, const int &note) {
+void Organ::setDivisionNoteOn(const uint32_t division, const uint32_t note) {
     divisions[division]->setNoteOn(note);
 }
 
-void Organ::setDivisionNoteOff(const int &division, const int &note) {
+void Organ::setDivisionNoteOff(const uint32_t division, const uint32_t note) {
     divisions[division]->setNoteOff(note);
 }
 
-void Organ::setDivisionAllNotesOff(const int& division) {
+void Organ::setDivisionAllNotesOff(const uint32_t division) {
     divisions[division]->setAllNotesOff();
 }
 
@@ -45,70 +45,104 @@ void Organ::setGlobalAllNotesOff() {
     }
 }
 
-void Organ::handleDivisionSwell(const int &division, const float &position) { divisions[division]->handleSwell(position); };
+void Organ::handleDivisionSwell(const uint32_t division, const float position) {
+    divisions[division]->handleSwell(position);
+};
 
-void Organ::setDivisionStopOn(const int &division, const int &stop) { divisions[division]->setStopOn(stop); }
+void Organ::setDivisionStopOn(const uint32_t division, const uint32_t stop) {
+    divisions[division]->setStopOn(stop);
+}
 
-void Organ::setDivisionStopOff(const int &division, const int &stop) { divisions[division]->setStopOff(stop); }
+void Organ::setDivisionStopOff(const uint32_t division, const uint32_t stop) {
+    divisions[division]->setStopOff(stop);
+}
 
-void Organ::setDivisionStopToggle(const int &division, const int &stop) { divisions[division]->setStopToggle(stop); }
+void Organ::setDivisionStopToggle(const uint32_t division, const uint32_t stop) {
+    divisions[division]->setStopToggle(stop);
+}
 
-void Organ::setDivisionAllStopsOff(const int &division) { divisions[division]->setAllStopsOff(); }
+void Organ::setDivisionAllStopsOff(const uint32_t division) {
+    divisions[division]->setAllStopsOff();
+}
 
-void Organ::setDivisionAllStopsOn(const int &division) { divisions[division]->setAllStopsOn(); }
+void Organ::setDivisionAllStopsOn(const uint32_t division) {
+    divisions[division]->setAllStopsOn();
+}
 
 void Organ::setGlobalAllStopsOff() {
-    for (const auto &division: divisions) { division->setAllStopsOff(); }
+    for (const auto &division : divisions) {
+        division->setAllStopsOff();
+    }
 }
 
 void Organ::setGlobalAllStopsOn() {
-    for (const auto &division: divisions) { division->setAllStopsOn(); }
+    for (const auto &division : divisions) {
+        division->setAllStopsOn();
+    }
 }
 
-void Organ::setDivisionCouplerOn(const int &division, const int &coupler) {
+void Organ::setDivisionCouplerOn(const uint32_t division, const uint32_t coupler) {
     divisions[division]->setCouplerOn(coupler);
 }
 
-void Organ::setDivisionCouplerOff(const int &division, const int &coupler) {
+void Organ::setDivisionCouplerOff(const uint32_t division, const uint32_t coupler) {
     divisions[division]->setCouplerOff(coupler);
 }
 
-void Organ::setDivisionTremulantOn(const int &division) { divisions[division]->setTremulantOn(); }
+void Organ::setDivisionTremulantOn(const uint32_t division) {
+    divisions[division]->setTremulantOn();
+}
 
-void Organ::setDivisionTremulantOff(const int &division) { divisions[division]->setTremulantOff(); }
+void Organ::setDivisionTremulantOff(const uint32_t division) {
+    divisions[division]->setTremulantOff();
+}
 
-void Organ::setDivisionPiston(const int &division, const int &piston) { divisions[division]->setPiston(piston); }
+void Organ::setDivisionPiston(const uint32_t division, const uint32_t piston) {
+    divisions[division]->setPiston(piston);
+}
 
-void Organ::recallDivisionPiston(const int &division, const int &piston) { divisions[division]->recallPiston(piston); }
+void Organ::recallDivisionPiston(const uint32_t division, const uint32_t piston) {
+    divisions[division]->recallPiston(piston);
+}
 
-void Organ::setGlobalPiston(const int &piston) {
-    if (pistons.size() <= piston) { pistons.resize(piston + 1); }
+void Organ::setGlobalPiston(const uint32_t piston) {
+    if (pistons.size() <= piston) {
+        pistons.resize(piston + 1);
+    }
     pistons[piston] = captureStateAsPiston();
 }
 
-void Organ::recallGlobalPiston(const int &piston) {
-    if (pistons.size() <= piston) { return; }
+void Organ::recallGlobalPiston(const uint32_t piston) {
+    if (pistons.size() <= piston) {
+        return;
+    }
     recallGlobalPiston(pistons[piston]);
 }
 
 void Organ::recallGlobalPiston(const GlobalPiston &piston) {
-    for (int i = 0; i < piston.divisions.size(); ++i) { divisions[i]->recallPiston(piston.divisions[i]); }
+    for (auto i = 0U; i < piston.divisions.size(); ++i) {
+        divisions[i]->recallPiston(piston.divisions[i]);
+    }
 }
 
 Organ::GlobalPiston Organ::captureStateAsPiston() const {
     GlobalPiston globalPiston{};
     globalPiston.divisions.resize(divisions.size());
-    for (const auto &division: divisions) { globalPiston.divisions.emplace_back(division->captureStateAsPiston()); }
+    for (const auto &division : divisions) {
+        globalPiston.divisions.emplace_back(division->captureStateAsPiston());
+    }
     return globalPiston;
 }
 
 void Organ::process(float (&out)[BLOCK_SAMPLES]) {
     arm_fill_f32(0.0f, out, BLOCK_SAMPLES);
-    const static auto LEFT_BUFFER = divisionFrameBuffer.getReadPointer(0);
+    const static auto LEFT_BUFFER  = divisionFrameBuffer.getReadPointer(0);
     const static auto RIGHT_BUFFER = divisionFrameBuffer.getReadPointer(1);
     generateTremulant();
-    for (const auto &division: divisions) {
-        if (!division->process(divisionFrameBuffer, voiceFrameBuffer)) { continue; }
+    for (const auto &division : divisions) {
+        if (!division->process(divisionFrameBuffer, voiceFrameBuffer)) {
+            continue;
+        }
         division->modulate(divisionFrameBuffer, tremulantFrameBuffer);
         arm_add_f32(out, LEFT_BUFFER, out, BLOCK_FRAMES);
         arm_add_f32(out + BLOCK_FRAMES, RIGHT_BUFFER, out + BLOCK_FRAMES, BLOCK_FRAMES);
@@ -118,10 +152,12 @@ void Organ::process(float (&out)[BLOCK_SAMPLES]) {
 // TODO: Index, batch, vectorize
 void Organ::generateTremulant() {
     auto buffer = tremulantFrameBuffer.getWritePointer(0);
-    for (auto i = 0; i < BLOCK_FRAMES; ++i) {
+    for (auto i = 0U; i < BLOCK_FRAMES; ++i) {
         const float s = arm_sin_f32(tremulantPhaseRadians);
-        buffer[i] = s * TREMULANT_LEVEL;
+        buffer[i]     = s * TREMULANT_LEVEL;
         tremulantPhaseRadians += TREMULANT_RADIANS_PER_FRAME;
-        if (tremulantPhaseRadians >= std::numbers::pi_v<float> * 2) { tremulantPhaseRadians -= std::numbers::pi_v<float> * 2; }
+        if (tremulantPhaseRadians >= std::numbers::pi_v<float> * 2) {
+            tremulantPhaseRadians -= std::numbers::pi_v<float> * 2;
+        }
     }
 }

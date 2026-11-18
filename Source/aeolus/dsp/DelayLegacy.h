@@ -21,28 +21,32 @@
 #pragma once
 
 #include <array>
+#include <cassert>
 #include <cmath>
+#include <cstddef>
 
-template <size_t BUFFER_SIZE = 1024, size_t PROCESS_SIZE = BUFFER_SIZE>
+template <size_t BUFFER_SIZE = 1024U, size_t PROCESS_SIZE = BUFFER_SIZE>
 class DelayLegacy {
-    static_assert(BUFFER_SIZE >= PROCESS_SIZE * 4, "Delay line needs to be several times larger than process frames or the circularBuffer will overwrite itself.");
-    std::array<float, BUFFER_SIZE> circularBuffer{ 0.0f };
-    size_t writeIndex{ 0 };
-public:
-    void write (const float x) noexcept {
+    static_assert(BUFFER_SIZE >= PROCESS_SIZE * 4U, "Delay line needs to be several times larger than process frames or the circularBuffer will overwrite itself.");
+    std::array<float, BUFFER_SIZE> circularBuffer{ 0.0F };
+    size_t                         writeIndex{ 0U };
+
+  public:
+    void write(const float x) noexcept {
         if (writeIndex == 0) {
-            writeIndex = circularBuffer.size() - 1;
+            writeIndex = circularBuffer.size() - 1U;
         } else {
             --writeIndex;
         }
         circularBuffer[writeIndex] = x;
     }
     [[nodiscard]] float read(const float delayFrames) const {
-        auto index = static_cast<int>(std::floor(delayFrames));
-        auto frac = delayFrames - static_cast<float>(index);
-        index = (index + writeIndex) % static_cast<int>(circularBuffer.size());
-        const auto a = circularBuffer[index];
-        const auto b = index < circularBuffer.size() - 1 ? circularBuffer[index + 1] : circularBuffer[0];
+        assert(delayFrames >= 0.0F);
+        const auto wholeFrames = static_cast<size_t>(delayFrames);
+        const auto frac        = delayFrames - static_cast<float>(wholeFrames);
+        const auto index       = (wholeFrames + writeIndex) % circularBuffer.size();
+        const auto a           = circularBuffer[index];
+        const auto b           = circularBuffer[(index + 1U) % circularBuffer.size()];
         return std::lerp(a, b, frac);
     }
 };

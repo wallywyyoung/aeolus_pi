@@ -25,13 +25,13 @@ void StereoPartitionedConvolver::init(const IR &ir) {
     std::array<float, PARTITION_FRAMES * 2> leftTemp{}, rightTemp{};
     const float                          *left  = ir.getReadPointer(0);
     const float                          *right = ir.getReadPointer(1);
-    for (auto p = 0; p < numberPartitions; ++p) {
+    for (auto p = 0U; p < numberPartitions; ++p) {
         const auto offset           = p * PARTITION_FRAMES;
         const auto partitionSamples = std::min(irFrames - offset, PARTITION_FRAMES);
         std::copy_n(left + offset, partitionSamples, leftTemp.begin());
         std::copy_n(right + offset, partitionSamples, rightTemp.begin());
-        arm_fill_f32(0.0f, leftTemp.begin() + partitionSamples, std::distance(leftTemp.begin() + partitionSamples, leftTemp.end()));
-        arm_fill_f32(0.0f, rightTemp.begin() + partitionSamples, std::distance(rightTemp.begin() + partitionSamples, rightTemp.end()));
+        arm_fill_f32(0.0f, leftTemp.begin() + partitionSamples, static_cast<uint32_t>(leftTemp.size() - partitionSamples));
+        arm_fill_f32(0.0f, rightTemp.begin() + partitionSamples, static_cast<uint32_t>(rightTemp.size() - partitionSamples));
         arm_rfft_fast_f32(&leftFFT, leftTemp.data(), leftIRSpectrum[p].data(), fftScratch.data(), 0);
         arm_rfft_fast_f32(&rightFFT, rightTemp.data(), rightIRSpectrum[p].data(), fftScratch.data(), 0);
     }
@@ -47,11 +47,11 @@ void StereoPartitionedConvolver::process(float *left, float *right) {
     arm_rfft_fast_f32(&rightFFT, rightTemp.data(), rightBuffer.data(), fftScratch.data(), 0);
     leftInputSpectrumHistory[historyIndex]  = leftBuffer;
     rightInputSpectrumHistory[historyIndex] = rightBuffer;
-    for (auto p = 0; p < numberPartitions; ++p) {
+    for (auto p = 0U; p < numberPartitions; ++p) {
         auto nHistoryAgoIndex = (historyIndex + numberPartitions - p) % numberPartitions;
         multiplyPackedSpectra(leftInputSpectrumHistory[nHistoryAgoIndex].data(), leftIRSpectrum[p].data(), leftTemp.data());
         multiplyPackedSpectra(rightInputSpectrumHistory[nHistoryAgoIndex].data(), rightIRSpectrum[p].data(), rightTemp.data());
-        for (auto i = 0; i < PARTITION_FRAMES * 2; ++i) {
+        for (auto i = 0U; i < PARTITION_FRAMES * 2U; ++i) {
             leftAccumulated[i] += leftTemp[i];
             rightAccumulated[i] += rightTemp[i];
         }
@@ -59,7 +59,7 @@ void StereoPartitionedConvolver::process(float *left, float *right) {
     std::array<float, PARTITION_FRAMES * 2> leftTimeDomain{}, rightTimeDomain{};
     arm_rfft_fast_f32(&leftFFT, leftAccumulated.data(), leftTimeDomain.data(), fftScratch.data(), 1);
     arm_rfft_fast_f32(&rightFFT, rightAccumulated.data(), rightTimeDomain.data(), fftScratch.data(), 1);
-    for (auto i = 0; i < PARTITION_FRAMES; ++i) {
+    for (auto i = 0U; i < PARTITION_FRAMES; ++i) {
         left[i]  = leftTimeDomain[i] + leftOverlap[i];
         right[i] = rightTimeDomain[i] + rightOverlap[i];
     }

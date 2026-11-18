@@ -21,13 +21,13 @@
 #include "aeolus/Voice.h"
 #include "aeolus/Division.h"
 
-void Voice::init(const std::shared_ptr<StaticPipe>& staticPipe, const float &outputGain, const float &chiffGain, const int &newStopIndex) {
+void Voice::init(const std::shared_ptr<StaticPipe> &staticPipe, const float outputGain, const float chiffGain, const uint32_t newStopIndex) {
     state.init(staticPipe.get(), outputGain, chiffGain);
     stopIndex = newStopIndex;
     spatialSource.init(staticPipe->getNote(), static_cast<float>(staticPipe->getModel()->getFrequencyDenominator()), static_cast<float>(staticPipe->getModel()->getFrequencyNumerator()));
-    const auto frequencyHz = staticPipe->getPipeHz();
-    const float att = 1.0f - expf(-frequencyHz / CHIFF_ROLLOFF_HZ);
-    chiff.init(frequencyHz, std::min<float>(1.0f, BASE_CHIFF_INTENSITY * chiffGain * att), spatialSource.getPostFxFrames() + static_cast<int>(Division::TREMULANT_DELAY_FRAMES));
+    const auto  frequencyHz = staticPipe->getPipeHz();
+    const float att         = 1.0F - expf(-frequencyHz / CHIFF_ROLLOFF_HZ);
+    chiff.init(frequencyHz, std::min<float>(1.0F, BASE_CHIFF_INTENSITY * chiffGain * att), spatialSource.getPostFxFrames() + Division::TREMULANT_DELAY_FRAMES);
 }
 
 void Voice::release() {
@@ -52,10 +52,10 @@ bool Voice::isActive() const noexcept {
     return state.envelopeState == PipeState::ATTACK;
 }
 
-bool Voice::isActiveForStopNote(const int &thisStopIndex, const int &note) const noexcept {
+bool Voice::isActiveForStopNote(const uint32_t thisStopIndex, const uint32_t note) const noexcept {
     return isActive() && thisStopIndex == stopIndex && state.getNote() == note;
 }
 
-int Voice::getNote() const {
+uint32_t Voice::getNote() const {
     return state.getNote();
 }

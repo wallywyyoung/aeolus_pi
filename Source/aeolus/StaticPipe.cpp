@@ -29,7 +29,7 @@
 #include <random>
 #include <vector>
 
-StaticPipe::StaticPipe(const std::shared_ptr<AddSynth> &model, const int note, const float freq)
+StaticPipe::StaticPipe(const std::shared_ptr<AddSynth> &model, uint32_t note, const float freq)
     : model(model),
       note(note),
       frequencyHz(freq) {
@@ -46,15 +46,15 @@ void StaticPipe::generateWavetable() {
 
     float attackSeconds = model->getNoteAttackSeconds(note);
 
-    for (auto harmonic = 0; harmonic < HN_func::N_HARM; ++harmonic) {
+    for (auto harmonic = 0U; harmonic < HN_func::N_HARM; ++harmonic) {
         if (const auto harmonicAttack = model->getHarmonicAttackSeconds(harmonic, note); harmonicAttack > attackSeconds) {
             attackSeconds = harmonicAttack;
         }
     }
 
     // Attack length aligned to the processing subframes
-    attackFrames = static_cast<int>(std::lround(SAMPLE_RATE_F * attackSeconds));
-    attackFrames = (attackFrames + static_cast<int>(BLOCK_FRAMES) - 1) & ~(static_cast<int>(BLOCK_FRAMES) - 1);
+    attackFrames = static_cast<uint32_t>(std::lround(SAMPLE_RATE_F * attackSeconds));
+    attackFrames = (attackFrames + BLOCK_FRAMES - 1U) & ~(BLOCK_FRAMES - 1U);
 
     // Target frequency in Hz - keep in Hz throughout most calculations
     const float targetFrequencyHz = frequencyHz + model->getNoteFrequencyOffset(note) + model->getNoteRandomisation(note) * dist(gen);
@@ -63,12 +63,12 @@ void StaticPipe::generateWavetable() {
     const float targetCyclesPerFrame = targetFrequencyHz * SAMPLE_RATE_R;
 
     // Attack frequency (detuned) in Hz
-    const float attackFrequencyHz = targetFrequencyHz * exp2ap(model->getNoteAttackDetuneCents(note) / CENTS_IN_OCTAVE);
-    const float attackCyclesPerFrame   = attackFrequencyHz * SAMPLE_RATE_R;
+    const float attackFrequencyHz    = targetFrequencyHz * exp2ap(model->getNoteAttackDetuneCents(note) / CENTS_IN_OCTAVE);
+    const float attackCyclesPerFrame = attackFrequencyHz * SAMPLE_RATE_R;
 
     // Find the highest significant harmonic frequency in Hz to determine anti-aliasing
     float highestHarmonicFreqHz = 0.0f;
-    for (auto harmonic = 0; harmonic < HN_func::N_HARM; ++harmonic) {
+    for (auto harmonic = 0U; harmonic < HN_func::N_HARM; ++harmonic) {
         const float harmonicFreqHz = static_cast<float>(harmonic + 1) * targetFrequencyHz;
         if (harmonicFreqHz > SAMPLE_RATE_F * 0.45f) { // Stop before Nyquist with margin
             break;
@@ -94,13 +94,13 @@ void StaticPipe::generateWavetable() {
     assert(cycles > 0);
 
     if (loopLength < sampleStep * BLOCK_FRAMES) {
-        const int k = (sampleStep * static_cast<int>(BLOCK_FRAMES) - 1) / loopLength + 1;
+        const auto k = (sampleStep * BLOCK_FRAMES - 1U) / loopLength + 1U;
         loopLength *= k;
         cycles *= k;
     }
 
-    const int wavetableFrames = attackFrames + loopLength + sampleStep * (static_cast<int>(BLOCK_FRAMES) + 4);
-    attackStart               = WavetableMemoryManager::allocateWavetable(wavetableFrames);
+    const auto wavetableFrames = attackFrames + loopLength + sampleStep * (BLOCK_FRAMES + 4U);
+    attackStart                = WavetableMemoryManager::allocateWavetable(wavetableFrames);
     std::fill_n(attackStart, wavetableFrames, 0.0f);
     loopStart = attackStart + attackFrames;
     loopEnd   = loopStart + loopLength;
@@ -109,20 +109,20 @@ void StaticPipe::generateWavetable() {
     std::vector<float> att{};
 
     const auto decayBlocks = ceilf(model->getNoteDecaySeconds(note) * SAMPLE_RATE_F / BLOCK_FRAMES) + 1.0F;
-    releaseDecayPerBlock       = 1.0f - powf(0.1f, 1.0f / decayBlocks);
-    releaseBlocks          = static_cast<int>(3.0F * decayBlocks);
+    releaseDecayPerBlock   = 1.0f - powf(0.1f, 1.0f / decayBlocks);
+    releaseBlocks          = static_cast<uint32_t>(3.0F * decayBlocks);
     releasePhaseStep       = static_cast<float>(sampleStep) * (exp2ap(model->getNoteDecayDetuneCents(note) / CENTS_IN_OCTAVE) - 1.0f);
     instability            = model->getNoteInstability(note);
 
     // Use the maximum attack time for all harmonics
-    const auto attackGlideFrames = static_cast<int>(std::lround(SAMPLE_RATE_F * attackSeconds));
+    const auto attackGlideFrames = static_cast<uint32_t>(std::lround(SAMPLE_RATE_F * attackSeconds));
 
     // phaseSteps[i] will contain phase steps along the generated wavetable
 
     {
         auto t = 0.0f;
         // Interpolate from attack frequency to target frequency during the attack
-        for (auto i = 0; i <= attackFrames; ++i) {
+        for (auto i = 0U; i <= attackFrames; ++i) {
             phaseSteps[i] = std::fmod(t, 1.0f);
             t += (i < attackGlideFrames) ? ((static_cast<float>(attackGlideFrames - i) * attackCyclesPerFrame + static_cast<float>(i) * targetCyclesPerFrame) / static_cast<float>(attackGlideFrames)) : targetCyclesPerFrame;
         }
@@ -130,14 +130,14 @@ void StaticPipe::generateWavetable() {
 
     // Generate phase steps of the sustained loop - improved precision
     const float phaseIncrement = static_cast<float>(cycles) / static_cast<float>(loopLength);
-    for (auto i = 1; i < loopLength; ++i) {
+    for (auto i = 1U; i < loopLength; ++i) {
         const float t                = phaseSteps[attackFrames] + static_cast<float>(i) * phaseIncrement;
         phaseSteps[i + attackFrames] = std::fmod(t, 1.0f);
     }
 
     const float baseNoteAmplitude = exp2ap(DECIBEL_TO_LINEAR_APPROX * model->getNoteVolumeDb(note));
 
-    for (auto harmonic = 0; harmonic < HN_func::N_HARM; ++harmonic) {
+    for (auto harmonic = 0U; harmonic < HN_func::N_HARM; ++harmonic) {
         // Strict anti-aliasing: skip harmonics that would alias
         if (const float harmonicFreqHz = static_cast<float>(harmonic + 1) * targetFrequencyHz;
             harmonicFreqHz > SAMPLE_RATE_F * 0.45f) {
@@ -151,7 +151,7 @@ void StaticPipe::generateWavetable() {
         }
         const auto harmonicGain = baseNoteAmplitude * exp2ap(DECIBEL_TO_LINEAR_APPROX * (harmonicLevelDb + model->getHarmonicRandomisationDb(harmonic, note) * dist(gen)));
 
-        const auto harmonicAttackFrames = static_cast<int>(std::round(SAMPLE_RATE_F * model->getHarmonicAttackSeconds(harmonic, note)));
+        const auto harmonicAttackFrames = static_cast<uint32_t>(std::round(SAMPLE_RATE_F * model->getHarmonicAttackSeconds(harmonic, note)));
         if (harmonicAttackFrames > att.size()) {
             att.resize(harmonicAttackFrames);
         }
@@ -159,7 +159,7 @@ void StaticPipe::generateWavetable() {
         attgain(att.data(), harmonicAttackFrames, model->getHarmonicAttackProfile(harmonic, note));
 
         // Generate harmonic with improved phase precision
-        for (auto i = 0; i < attackFrames + loopLength; ++i) {
+        for (auto i = 0U; i < attackFrames + loopLength; ++i) {
             // Use double precision for phase calculation to avoid accumulation errors
             double t = static_cast<double>(phaseSteps[i]) * static_cast<double>(harmonic + 1);
             t -= std::floor(t);
@@ -173,12 +173,12 @@ void StaticPipe::generateWavetable() {
         }
     }
 
-    for (auto i = 0; i < sampleStep * (BLOCK_FRAMES + 4); ++i) {
+    for (auto i = 0U; i < sampleStep * (BLOCK_FRAMES + 4); ++i) {
         attackStart[i + attackFrames + loopLength] = attackStart[i + attackFrames];
     }
 }
 
-StaticPipe::LoopSize StaticPipe::calculateLoopLength(const float targetFrequencyHz, const int sampleStep) {
+StaticPipe::LoopSize StaticPipe::calculateLoopLength(const float targetFrequencyHz, const uint32_t sampleStep) {
     static constexpr int    MAX_TERMS             = 8;
     static constexpr int    MAX_LOOP_LENGTH       = static_cast<int>(SAMPLE_RATE_F / 6.0F);
     static constexpr double MAX_PITCH_ERROR_HZ    = 0.1;
@@ -212,17 +212,17 @@ StaticPipe::LoopSize StaticPipe::calculateLoopLength(const float targetFrequency
             break;
         }
         const auto pitchErrorHz = tableSampleRate * static_cast<float>(cycles) / static_cast<float>(length) - targetFrequencyHz;
-        if (std::fabs(pitchErrorHz) < MAX_PITCH_ERROR_HZ && std::fabs(pitchErrorHz) < MAX_PITCH_ERROR_RATIO * targetFrequencyHz) {
+        if (std::fabs(static_cast<double>(pitchErrorHz)) < MAX_PITCH_ERROR_HZ && std::fabs(static_cast<double>(pitchErrorHz)) < MAX_PITCH_ERROR_RATIO * std::fabs(static_cast<double>(targetFrequencyHz))) {
             break;
         }
         remainder = std::fabs(remainder) < 1e-6 ? 1e6 : 1.0 / remainder;
     }
     return {
-        std::max(1, std::abs(length)), std::max(1, std::abs(cycles))
+        static_cast<uint32_t>(std::max(1, std::abs(length))), static_cast<uint32_t>(std::max(1, std::abs(cycles)))
     };
 }
 
-void StaticPipe::attgain(float *att, const int &n, const float &p) {
+void StaticPipe::attgain(float *att, const uint32_t n, const float p) {
     auto w = 0.05f;
     auto y = 0.6f;
 
@@ -231,10 +231,10 @@ void StaticPipe::attgain(float *att, const int &n, const float &p) {
     }
 
     auto z = 0.0f;
-    auto j = 0;
+    auto j = 0U;
 
-    for (auto i = 1; i <= 24; i++) {
-        const auto k = n * i / 24;
+    for (auto i = 1U; i <= 24U; i++) {
+        const auto k = n * i / 24U;
         const auto x = 1.0f - z - 1.5f * y;
         y += w * x;
         const auto d = k == j ? 0.0f : w * y * p / static_cast<float>(k - j);

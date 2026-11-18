@@ -32,21 +32,21 @@
     {
     public:
         /// Number of harmonics used.
-        constexpr static int N_HARM = 128;
+        constexpr static uint32_t N_HARM = 128U;
         HN_func() = delete;
-        explicit HN_func(const float& v);
-        void setValue(int idx, float v);            // setv(i, v)
-        void setValue(int harm, int idx, float v);  // setv(h, i, v)
-        void clearValue(int idx);                   // clrv(i)
-        void clearValue(int harm, int idx);         // clrv(h, i);
-        [[nodiscard]] float getValue(int harm, int idx) const;    // vs(h, i);
-        [[nodiscard]] bool isSet(int harm, int idx) const;        // st(h, i)
-        N_func& operator[](const int harm) {
-            assert(harm < _h.size() && harm >= 0);
+        explicit HN_func(float v);
+        void setValue(uint32_t idx, float v);            // setv(i, v)
+        void setValue(uint32_t harm, uint32_t idx, float v);  // setv(h, i, v)
+        void clearValue(uint32_t idx);                   // clrv(i)
+        void clearValue(uint32_t harm, uint32_t idx);         // clrv(h, i);
+        [[nodiscard]] float getValue(uint32_t harm, uint32_t idx) const;    // vs(h, i);
+        [[nodiscard]] bool isSet(uint32_t harm, uint32_t idx) const;        // st(h, i)
+        N_func& operator[](const uint32_t harm) {
+            assert(harm < _h.size());
             return _h[harm];
         }
-        const N_func& operator[](const int harm) const {
-            assert(harm < _h.size() && harm >= 0);
+        const N_func& operator[](const uint32_t harm) const {
+            assert(harm < _h.size());
             return _h[harm];
         }
     private:

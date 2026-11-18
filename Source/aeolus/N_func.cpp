@@ -22,104 +22,106 @@
 #include "aeolus/N_func.h"
 #include <cassert>
 
-N_func::N_func(const float& v) {
+N_func::N_func(float v) {
     _v.fill(v);
 }
 
-void N_func::setValue(const int idx, const float v) {
-    assert(idx < N_NOTES && idx >= 0);
+void N_func::setValue(uint32_t idx, const float v) {
+    assert(idx < N_NOTES);
 
-    _v [idx] = v;
-    _b |= 1 << idx;
+    _v[idx] = v;
+    _b |= 1U << idx;
 
-    int j = idx - 1;
+    auto j = idx;
 
-    while (j >= 0 && ! (_b & (1 << j)))
+    while (j > 0 && !(_b & (1U << (j - 1U))))
         --j;
 
-    if (j < 0) {
-        while (++j != idx)
-            _v [j] = v;
+    if (j == 0) {
+        for (; j != idx; ++j)
+            _v[j] = v;
     } else {
-        const float d = (_v [j] - v) / static_cast<float>(j - idx);
+        const auto  below = j - 1U;
+        const float d     = (_v[below] - v) / (static_cast<float>(below) - static_cast<float>(idx));
 
-        while (++j != idx)
-            _v [j] = v + static_cast<float>(j - idx) * d;
+        for (; j != idx; ++j)
+            _v[j] = v + (static_cast<float>(j) - static_cast<float>(idx)) * d;
     }
 
-    j = idx + 1;
+    j = idx + 1U;
 
-    while ((j < N_NOTES) && ! (_b & (1 << j)))
+    while ((j < N_NOTES) && !(_b & (1U << j)))
         ++j;
 
-    if (j > N_NOTES - 1) {
+    if (j > N_NOTES - 1U) {
         while (--j != idx)
-            _v [j] = v;
+            _v[j] = v;
     } else {
-        const float d = (_v [j] - v) / static_cast<float>(j - idx);
+        const float d = (_v[j] - v) / static_cast<float>(j - idx);
 
         while (--j != idx)
-            _v [j] = v + static_cast<float>(j - idx) * d;
+            _v[j] = v + static_cast<float>(j - idx) * d;
     }
 }
 
-void N_func::clearValue(const int idx) {
-    assert(idx < N_NOTES && idx >= 0);
+void N_func::clearValue(uint32_t idx) {
+    assert(idx < N_NOTES);
 
-    const int m = 1 << idx;
+    const auto m = 1U << idx;
 
-    if (! (_b & m) || (_b == m))
+    if (!(_b & m) || (_b == m))
         return;
 
     _b ^= m;
 
-    int j = idx - 1;
+    auto below = idx;
+    while ((below > 0U) && !(_b & (1U << (below - 1U))))
+        --below;
 
-    while ((j >= 0) && ! (_b & (1 << j)))
-        --j;
+    auto k = idx + 1U;
 
-    int k = idx + 1;
-
-    while ((k <= N_NOTES - 1) && ! (_b & (1 << k)))
+    while ((k <= N_NOTES - 1U) && !(_b & (1U << k)))
         ++k;
 
-    if (j >= 0 && k < N_NOTES) {
-        const float d = (_v [k] - _v [j]) / static_cast<float>(k - j);
+    if (below > 0U && k < N_NOTES) {
+        const auto  j = below - 1U;
+        const float d = (_v[k] - _v[j]) / static_cast<float>(k - j);
 
-        for (int i = j + 1; i < k; i++)
-            _v [i] = _v [j] + static_cast<float>(i - j) * d;
-    } else if (j >= 0) {
-        const float d = _v [j];
+        for (auto i = j + 1U; i < k; i++)
+            _v[i] = _v[j] + static_cast<float>(i - j) * d;
+    } else if (below > 0U) {
+        auto        j = below - 1U;
+        const float d = _v[j];
 
-        while (j < N_NOTES - 1)
-            _v [++j] = d;
+        while (j < N_NOTES - 1U)
+            _v[++j] = d;
     } else if (k < N_NOTES) {
-        const float d = _v [k];
+        const float d = _v[k];
 
         while (k > 0)
-            _v [--k] = d;
+            _v[--k] = d;
     }
 }
 
-float N_func::getValue(const int idx) const {
-    assert(idx < _v.size() && idx >= 0);
+float N_func::getValue(uint32_t idx) const {
+    assert(idx < _v.size());
     return _v[idx];
 }
 
-bool N_func::isSet(const int idx) const {
-    assert(idx < _v.size() && idx >= 0);
-    return (_b & (1 << idx)) != 0;
+bool N_func::isSet(uint32_t idx) const {
+    assert(idx < _v.size());
+    return (_b & (1U << idx)) != 0U;
 }
 
-float N_func::operator[](const int note) const {
-    const int i = note / NOTES_GAP;
-    const int k = note - NOTES_GAP * i;
-    float v = _v [i];
+float N_func::operator[](const uint32_t note) const {
+    const auto i = note / NOTES_GAP;
+    const auto k = note - NOTES_GAP * i;
+    float      v = _v[i];
 
     if (k) {
         // Apply linear interpolation if falls into the gap.
-        assert(i + 1 < _v.size() && i + 1 >= 0);
-        v += static_cast<float>(k) * (_v [i + 1] - v) / NOTES_GAP;
+        assert(i + 1U < _v.size());
+        v += static_cast<float>(k) * (_v[i + 1U] - v) / NOTES_GAP;
     }
 
     return v;

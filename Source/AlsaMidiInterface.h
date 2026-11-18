@@ -28,7 +28,7 @@
 #include <memory>
 #include <thread>
 
-class MidiData;
+struct MidiData;
 
 class AlsaMidiInterface {
     //    General
@@ -39,9 +39,10 @@ class AlsaMidiInterface {
         std::function<void(const MidiData &)> submitMidiEvent;
         std::atomic<bool>                     runningMidi{ false };
         snd_seq_t                            *sequencer{};
+        snd_midi_event_t                     *decoder{};
         int                                   portID{};
         int                                   npfd{};
-        std::unique_ptr<pollfd>               pfd;
+        std::unique_ptr<pollfd>               pfd{};
     };
     alignas(CACHE_LINE_BYTES) MidiThreadObjects midiThreadObjects{};
     std::thread midiThread;

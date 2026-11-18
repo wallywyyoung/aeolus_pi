@@ -34,14 +34,14 @@ public:
 private:
     /// Values used by a previous version of the synth.
     struct deprecated {
-        constexpr static int N_HARM = 48;
-        constexpr static int NOTE_MAX = 46;
+        constexpr static uint32_t N_HARM = 48U;
+        constexpr static uint32_t NOTE_MAX = 46U;
     }; // namespace deprecated
     static std::vector<std::byte> readBinaryFile(const std::string &path);
     static void N_func_fromJson(N_func &nFunc, const nlohmann::json& v);
     static void N_func_fromStream(N_func &nFunc, std::istream& stream);
     static void HN_func_fromJson(HN_func& hnFunc, nlohmann::json& v);
-    static void HN_func_fromStream(HN_func& hnFunc, std::istream& stream, const int &nHarm);
+    static void HN_func_fromStream(HN_func &hnFunc, std::istream &stream, uint32_t nHarm);
     static void addsynthFromJson(const std::filesystem::directory_entry& entry, AddSynth &addsynth);
     static void addsynthFromBinary(const std::filesystem::directory_entry& entry, AddSynth &addsynth);
 };

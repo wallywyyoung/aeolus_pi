@@ -30,31 +30,31 @@ class MidiManager : public ObjectBuffer<MidiData> {
         virtual ~OrganInterface() = default;
 
         // Notes
-        virtual void setDivisionNoteOn(const int &division, const int &note)  = 0;
-        virtual void setDivisionNoteOff(const int &division, const int &note) = 0;
-        virtual void setDivisionAllNotesOff(const int &division)              = 0;
-        virtual void setGlobalAllNotesOff()                                   = 0;
+        virtual void setDivisionNoteOn(uint32_t division, uint32_t note)  = 0;
+        virtual void setDivisionNoteOff(uint32_t division, uint32_t note) = 0;
+        virtual void setDivisionAllNotesOff(uint32_t division)            = 0;
+        virtual void setGlobalAllNotesOff()                               = 0;
         // Swell
-        virtual void handleDivisionSwell(const int &division, const float &position) = 0;
+        virtual void handleDivisionSwell(uint32_t division, float position) = 0;
         // Stops
-        virtual void setDivisionStopOn(const int &division, const int &stop)     = 0;
-        virtual void setDivisionStopOff(const int &division, const int &stop)    = 0;
-        virtual void setDivisionStopToggle(const int &division, const int &stop) = 0;
-        virtual void setDivisionAllStopsOff(const int &division)                 = 0;
-        virtual void setDivisionAllStopsOn(const int &division)                  = 0;
-        virtual void setGlobalAllStopsOff()                                      = 0;
-        virtual void setGlobalAllStopsOn()                                       = 0;
+        virtual void setDivisionStopOn(uint32_t division, uint32_t stop)     = 0;
+        virtual void setDivisionStopOff(uint32_t division, uint32_t stop)    = 0;
+        virtual void setDivisionStopToggle(uint32_t division, uint32_t stop) = 0;
+        virtual void setDivisionAllStopsOff(uint32_t division)               = 0;
+        virtual void setDivisionAllStopsOn(uint32_t division)                = 0;
+        virtual void setGlobalAllStopsOff()                                  = 0;
+        virtual void setGlobalAllStopsOn()                                   = 0;
         // Couplers
-        virtual void setDivisionCouplerOn(const int &division, const int &coupler)  = 0;
-        virtual void setDivisionCouplerOff(const int &division, const int &coupler) = 0;
+        virtual void setDivisionCouplerOn(uint32_t division, uint32_t coupler)  = 0;
+        virtual void setDivisionCouplerOff(uint32_t division, uint32_t coupler) = 0;
         // Tremulant
-        virtual void setDivisionTremulantOn(const int &division)  = 0;
-        virtual void setDivisionTremulantOff(const int &division) = 0;
+        virtual void setDivisionTremulantOn(uint32_t division)  = 0;
+        virtual void setDivisionTremulantOff(uint32_t division) = 0;
         // Pistons
-        virtual void setDivisionPiston(const int &division, const int &piston)    = 0;
-        virtual void recallDivisionPiston(const int &division, const int &piston) = 0;
-        virtual void setGlobalPiston(const int &piston)                           = 0;
-        virtual void recallGlobalPiston(const int &piston)                        = 0;
+        virtual void setDivisionPiston(uint32_t division, uint32_t piston)    = 0;
+        virtual void recallDivisionPiston(uint32_t division, uint32_t piston) = 0;
+        virtual void setGlobalPiston(uint32_t piston)                         = 0;
+        virtual void recallGlobalPiston(uint32_t piston)                      = 0;
     };
 
     MidiManager()
@@ -74,7 +74,7 @@ class MidiManager : public ObjectBuffer<MidiData> {
 
   private:
     void handlePC(const MidiData &event) {
-        enum PistonControl {
+        enum PistonControl : uint8_t {
             RecallDivisionPiston,
             SetDivisionPiston,
             RecallGlobalPiston,
@@ -149,6 +149,7 @@ class MidiManager : public ObjectBuffer<MidiData> {
                 break;
             case AllDivisionNotesOff:
                 organInterface->setDivisionAllNotesOff(event.channel);
+                break;
             case AllGlobalNotesOff:
                 organInterface->setGlobalAllNotesOff();
                 break;

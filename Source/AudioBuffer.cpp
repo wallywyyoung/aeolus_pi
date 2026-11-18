@@ -23,11 +23,11 @@
 
 void AudioBuffer::clear() { audioBuffer.assign(audioBuffer.size(), 0.0f); }
 
-void AudioBuffer::applyGain(const float& gain) {
-    std::ranges::transform(audioBuffer, audioBuffer.begin(), [&](const float& element) { return element * gain; });
+void AudioBuffer::applyGain(const float gain) {
+    std::ranges::transform(audioBuffer, audioBuffer.begin(), [&](const float element) { return element * gain; });
 }
 
-void AudioBuffer::addFrom(const int toChannel, const int toStartOffset, const AudioBuffer &from, const int fromChannel, const int fromStartOffset, const int sampleCount) {
+void AudioBuffer::addFrom(const uint32_t toChannel, const uint32_t toStartOffset, const AudioBuffer &from, const uint32_t fromChannel, const uint32_t fromStartOffset, const uint32_t sampleCount) {
     const auto toChannelStart = &audioBuffer[toChannel * bufferSize + toStartOffset];
     const auto fromChannelStart = from.getReadPointer(fromChannel)  + fromStartOffset;
     std::transform(fromChannelStart, fromChannelStart + sampleCount, toChannelStart, toChannelStart, std::plus());

@@ -1,4 +1,4 @@
 {
-  "midiClientName" : "WIDI Master",
+  "midiClientName" : "IAC Driver Bus 1",
   "playbackDeviceName" : "iec958:CARD=A,DEV=0"
 }

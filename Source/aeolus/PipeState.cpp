@@ -9,7 +9,7 @@ bool PipeState::operator==(const PipeState &other) const {
     return loopStart == other.loopStart;
 }
 
-void PipeState::init(const StaticPipe *staticPipe, const float &newOutputGain, const float &newChiffGain) {
+void PipeState::init(const StaticPipe *staticPipe, const float newOutputGain, const float newChiffGain) {
     loopEnd                     = staticPipe->loopEnd;
     loopStart                   = staticPipe->loopStart;
     position                    = staticPipe->attackStart;
@@ -18,22 +18,22 @@ void PipeState::init(const StaticPipe *staticPipe, const float &newOutputGain, c
     gain                        = 1.0f;
     chiffGain                   = newChiffGain;
     instability                 = staticPipe->instability;
-    releaseDecayPerBlock            = staticPipe->releaseDecayPerBlock;
+    releaseDecayPerBlock        = staticPipe->releaseDecayPerBlock;
     releasePhaseStep            = staticPipe->releasePhaseStep;
     const auto staticLoopLength = staticPipe->loopEnd - staticPipe->loopStart;
     assert(staticLoopLength <= std::numeric_limits<uint16_t>::max());
-    loopFrames = staticLoopLength;
+    loopFrames = static_cast<uint16_t>(staticLoopLength);
     assert(staticPipe->releaseBlocks <= std::numeric_limits<uint16_t>::max());
-    remainingReleaseBlocks = staticPipe->releaseBlocks;
+    remainingReleaseBlocks = static_cast<uint16_t>(staticPipe->releaseBlocks);
     assert(staticPipe->sampleStep <= std::numeric_limits<uint8_t>::max());
-    sampleStep = staticPipe->sampleStep;
+    sampleStep = static_cast<uint8_t>(staticPipe->sampleStep);
     assert(staticPipe->getNote() <= std::numeric_limits<uint8_t>::max());
-    note          = staticPipe->getNote();
+    note          = static_cast<uint8_t>(staticPipe->getNote());
     envelopeState = ATTACK;
     outputGain    = newOutputGain;
 }
 
-int PipeState::getNote() const {
+uint32_t PipeState::getNote() const {
     return note;
 }
 

@@ -43,31 +43,31 @@ class Organ final : public MidiManager::OrganInterface {
     ~Organ() override = default;
 
     // Notes
-    void setDivisionNoteOn(const int &division, const int &note) override;
-    void setDivisionNoteOff(const int &division, const int &note) override;
-    void setDivisionAllNotesOff(const int &division) override;
+    void setDivisionNoteOn(uint32_t division, uint32_t note) override;
+    void setDivisionNoteOff(uint32_t division, uint32_t note) override;
+    void setDivisionAllNotesOff(uint32_t division) override;
     void setGlobalAllNotesOff() override;
     // Swell
-    void handleDivisionSwell(const int &division, const float &position) override;
+    void handleDivisionSwell(uint32_t division, float position) override;
     // Stops
-    void setDivisionStopOn(const int &division, const int &stop) override;
-    void setDivisionStopOff(const int &division, const int &stop) override;
-    void setDivisionStopToggle(const int &division, const int &stop) override;
-    void setDivisionAllStopsOff(const int &division) override;
-    void setDivisionAllStopsOn(const int &division) override;
+    void setDivisionStopOn(uint32_t division, uint32_t stop) override;
+    void setDivisionStopOff(uint32_t division, uint32_t stop) override;
+    void setDivisionStopToggle(uint32_t division, uint32_t stop) override;
+    void setDivisionAllStopsOff(uint32_t division) override;
+    void setDivisionAllStopsOn(uint32_t division) override;
     void setGlobalAllStopsOff() override;
     void setGlobalAllStopsOn() override;
     // Couplers
-    void setDivisionCouplerOn(const int &division, const int &coupler) override;
-    void setDivisionCouplerOff(const int &division, const int &coupler) override;
+    void setDivisionCouplerOn(uint32_t division, uint32_t coupler) override;
+    void setDivisionCouplerOff(uint32_t division, uint32_t coupler) override;
     // Tremulant
-    void setDivisionTremulantOn(const int &division) override;
-    void setDivisionTremulantOff(const int &division) override;
+    void setDivisionTremulantOn(uint32_t division) override;
+    void setDivisionTremulantOff(uint32_t division) override;
     // Pistons
-    void setDivisionPiston(const int &division, const int &piston) override;
-    void recallDivisionPiston(const int &division, const int &piston) override;
-    void setGlobalPiston(const int &piston) override;
-    void recallGlobalPiston(const int &piston) override;
+    void setDivisionPiston(uint32_t division, uint32_t piston) override;
+    void recallDivisionPiston(uint32_t division, uint32_t piston) override;
+    void setGlobalPiston(uint32_t piston) override;
+    void recallGlobalPiston(uint32_t piston) override;
     void recallGlobalPiston(const GlobalPiston &piston);
 
     [[nodiscard]] GlobalPiston captureStateAsPiston() const;
@@ -76,8 +76,8 @@ class Organ final : public MidiManager::OrganInterface {
 
   private:
     constexpr static float TREMULANT_HZ                = 5.5F; /// Tremulant modulation frequency.
-    constexpr static float TREMULANT_RADIANS_PER_FRAME = std::numbers::pi_v<float> * 2.0f * TREMULANT_HZ * SAMPLE_RATE_R;
-    constexpr static float TREMULANT_LEVEL             = 1.0f; /// Tremulant OSC wavetable amplitude.
+    constexpr static float TREMULANT_RADIANS_PER_FRAME = std::numbers::pi_v<float> * 2.0F * TREMULANT_HZ * SAMPLE_RATE_R;
+    constexpr static float TREMULANT_LEVEL             = 1.0F; /// Tremulant OSC wavetable amplitude.
 
     void generateTremulant(); // Generate tremulant osc waveform for a subframe.
 
@@ -87,8 +87,8 @@ class Organ final : public MidiManager::OrganInterface {
     StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> summingFrameBuffer;
     StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> divisionFrameBuffer;
     StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> voiceFrameBuffer;
-    StaticAudioBuffer<BLOCK_FRAMES, 1>               tremulantFrameBuffer;
+    StaticAudioBuffer<BLOCK_FRAMES, 1U>              tremulantFrameBuffer;
     std::shared_ptr<VoicePool<>>                     voicePool{ std::make_shared<VoicePool<>>() };
 
-    float tremulantPhaseRadians{ 0.0f };
+    float tremulantPhaseRadians{ 0.0F };
 };

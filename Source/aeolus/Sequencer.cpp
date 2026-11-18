@@ -20,25 +20,30 @@
 #include "aeolus/Sequencer.h"
 #include <cassert>
 
-Sequencer::Sequencer(Organ& engine, const int numSteps): engine{engine}, steps(numSteps), currentStep{0}, dirty{true} { }
+Sequencer::Sequencer(Organ &engine, const uint32_t numSteps)
+    : engine{ engine },
+      steps(numSteps),
+      currentStep{ 0U },
+      dirty{ true } {
+}
 
 void Sequencer::captureStateToCurrentStep() {
     steps[currentStep] = engine.captureStateAsPiston();
-    dirty = false;
+    dirty              = false;
 }
 
-void Sequencer::captureStateToStep(const int index) {
-    assert(index < steps.size() && index >= 0);
+void Sequencer::captureStateToStep(const uint32_t index) {
+    assert(index < steps.size());
 
     steps[index] = engine.captureStateAsPiston();
 
     // Current state now matches the sequencer step, so we switch to it
     currentStep = index;
-    dirty = false;
+    dirty       = false;
 }
 
-auto Sequencer::setStep(const int index, const bool captureCurrentState) -> void {
-    assert(index >= 0 && index < static_cast<int>(steps.size()));
+auto Sequencer::setStep(const uint32_t index, const bool captureCurrentState) -> void {
+    assert(index < steps.size());
     if (captureCurrentState) {
         captureStateToCurrentStep();
     }
@@ -55,7 +60,7 @@ void Sequencer::stepBackward() {
 }
 
 void Sequencer::stepForward() {
-    if (currentStep < static_cast<int>(steps.size()) - 1) {
+    if (currentStep + 1U < steps.size()) {
         setStep(currentStep + 1);
     }
 }

@@ -23,10 +23,11 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <rtmidi/RtMidi.h>
 #include <thread>
 
-class MidiData;
+struct MidiData;
 
 class RtMidiInterface {
     //    General
@@ -41,11 +42,11 @@ class RtMidiInterface {
     std::thread midiThread;
 
     //    Midi
-    void              initMidi(const std::string &clientName);
-    void              beginPollMidi();
-    static void      *midiHandler(const MidiThreadObjects *midiThreadObjects);
-    void              endPollMidi();
-    [[nodiscard]] int getMidiClientId(const std::string &clientName) const;
+    void                                  initMidi(const std::string &clientName);
+    void                                  beginPollMidi();
+    static void                          *midiHandler(const MidiThreadObjects *midiThreadObjects);
+    void                                  endPollMidi();
+    [[nodiscard]] std::optional<uint32_t> getMidiClientId(const std::string &clientName) const;
 
   public:
     explicit RtMidiInterface(const std::function<void(const MidiData &)> &submitMidi);

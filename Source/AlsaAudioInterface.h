@@ -27,7 +27,7 @@
 #include <functional>
 #include <thread>
 
-class MidiData;
+struct MidiData;
 
 class AlsaAudioInterface {
     //    General
@@ -39,9 +39,9 @@ class AlsaAudioInterface {
     static constexpr auto CONFIG_FILE   = "./Resources/configs/audio.json";
 
     struct AudioThreadObjects {
-        std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio;
-        std::atomic<bool>                                       runningAudio{ false };
-        snd_pcm_t                                              *playback{};
+        std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio;
+        std::atomic<bool>                                runningAudio{ false };
+        snd_pcm_t                                       *playback{};
     };
     alignas(CACHE_LINE_BYTES) AudioThreadObjects audioThreadObjects{};
     std::thread audioThread;
@@ -52,7 +52,7 @@ class AlsaAudioInterface {
     void        endPlayback();
 
   public:
-    explicit AlsaAudioInterface(std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio);
+    explicit AlsaAudioInterface(std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio);
     ~AlsaAudioInterface();
 };
 

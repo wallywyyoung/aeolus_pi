@@ -25,7 +25,7 @@
 
 void Chiff::process(const PipeState &state, std::array<float, BLOCK_FRAMES> &buffer) {
     if (state.envelopeState == PipeState::OVER) {
-        framesUntilRelease -= std::min(framesUntilRelease, static_cast<size_t>(BLOCK_FRAMES));
+        framesUntilRelease -= std::min(framesUntilRelease, BLOCK_FRAMES);
     }
 
     delayLine.process(buffer, chiffDelayFrameCount);

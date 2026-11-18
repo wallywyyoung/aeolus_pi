@@ -24,33 +24,33 @@
 #include "aeolus/AddSynth.h"
 #include "aeolus/StaticPipe.h"
 
-RankWave::RankWave(AddSynth addSynth, const Scale& scale) : noteMin(addSynth.getNoteMinimum()), noteMax(addSynth.getNoteMaximum()) {
-    assert(noteMax - noteMin + 1 > 0);
+RankWave::RankWave(const AddSynth& addSynth, const Scale &scale)
+    : noteMin(addSynth.getNoteMinimum()),
+      noteMax(addSynth.getNoteMaximum()) {
+    assert(noteMin <= noteMax);
     staticPipes.clear();
-    const auto frequencyNumerator = addSynth.getFrequencyNumerator();
+    const auto frequencyNumerator   = addSynth.getFrequencyNumerator();
     const auto frequencyDenominator = addSynth.getFrequencyDenominator();
-    auto modelAddSynth = std::make_shared<AddSynth>(addSynth);
-    for (int i = noteMin; i <= noteMax; ++i) {
+    auto       modelAddSynth        = std::make_shared<AddSynth>(addSynth);
+    for (auto i = noteMin; i <= noteMax; ++i) {
         auto frequency = scale.getHzForMidiNote(i);
-        frequency = frequency * static_cast<float>(frequencyNumerator) / static_cast<float>(frequencyDenominator);
+        frequency      = frequency * static_cast<float>(frequencyNumerator) / static_cast<float>(frequencyDenominator);
         staticPipes.push_back(std::make_shared<StaticPipe>(modelAddSynth, i - noteMin, frequency));
     }
 }
 
 void RankWave::generateWavetables() {
-    for (const auto& staticPipe : staticPipes) {
+    for (const auto &staticPipe : staticPipes) {
         staticPipe->generateWavetable();
     }
 }
 
-std::shared_ptr<StaticPipe> RankWave::getStaticPipe(const int &note) {
+std::shared_ptr<StaticPipe> RankWave::getStaticPipe(const uint32_t note) {
     if (note < noteMin || note > noteMax) {
         return nullptr;
     }
-    const int index = note - noteMin;
-    assert(index < staticPipes.size() && index >= 0);
+    const auto index = note - noteMin;
+    assert(index < staticPipes.size());
 
     return staticPipes[index];
 }
-
-

@@ -30,27 +30,46 @@
  * composed of one or multiple pipes (e.g. mixtures).
  */
 class Stop {
-public:
-    enum class Type { Unknown, Principal, Flute, Reed, String };
+  public:
+    enum class Type { Unknown,
+                      Principal,
+                      Flute,
+                      Reed,
+                      String };
 
     // Zone - a grouping pipes for a range of keys.
     struct Zone {
-        Range keyRange;
+        Range                                  keyRange;
         std::vector<std::shared_ptr<RankWave>> rankWaves;
-        [[nodiscard]] bool isForKey(const int key) const noexcept { return keyRange.contains(key); }
+        [[nodiscard]] bool                     isForKey(const uint32_t key) const noexcept {
+            return keyRange.contains(key);
+        }
     };
 
     explicit Stop() = default;
 
-    [[nodiscard]] Type getType() const noexcept { return type; }
-    [[nodiscard]] std::string getName() const { return name; }
-    [[nodiscard]] float getGain() const noexcept { return gain; }
-    [[nodiscard]] float getChiffGain() const noexcept { return chiffGain; }
-    [[nodiscard]] const std::vector<Zone>& getZones() const noexcept { return zones; }
+    [[nodiscard]] Type getType() const noexcept {
+        return type;
+    }
+    [[nodiscard]] std::string getName() const {
+        return name;
+    }
+    [[nodiscard]] float getGain() const noexcept {
+        return gain;
+    }
+    [[nodiscard]] float getChiffGain() const noexcept {
+        return chiffGain;
+    }
+    [[nodiscard]] const std::vector<Zone> &getZones() const noexcept {
+        return zones;
+    }
 
-    [[nodiscard]] bool isEnabled() const noexcept { return enabled; }
-    void setEnabled(const bool enable) noexcept { enabled = enable; }
-
+    [[nodiscard]] bool isEnabled() const noexcept {
+        return enabled;
+    }
+    void setEnabled(const bool enable) noexcept {
+        enabled = enable;
+    }
 
     /**
      * Returns the range of keys this stop can be triggered by.
@@ -60,18 +79,18 @@ public:
             return {};
         }
         auto range(zones[0].keyRange);
-        for (const auto&[keyRange, rankWaves] : zones)
+        for (const auto &[keyRange, rankWaves] : zones)
             range = range.getUnionWith(keyRange);
         return range;
     }
 
-private:
-    Type type{Type::Unknown};
-    std::string name{};
+  private:
+    Type              type{ Type::Unknown };
+    std::string       name{};
     std::vector<Zone> zones{};
-    float gain{1.0f};
-    float chiffGain{0.0f};
-    bool enabled{false};
+    float             gain{ 1.0F };
+    float             chiffGain{ 0.0F };
+    bool              enabled{ false };
 
     friend class StopFactory;
 };

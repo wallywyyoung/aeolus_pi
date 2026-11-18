@@ -29,7 +29,7 @@ class DelayLine {
     explicit DelayLine(const size_t size = 1024)
         : buffer{ static_cast<float *>(malloc(size * sizeof(float))) },
           bufferSize(size) {
-        arm_fill_f32(0.0f, buffer, bufferSize);
+        arm_fill_f32(0.0f, buffer, static_cast<uint32_t>(bufferSize));
     }
 
     ~DelayLine() {
@@ -38,7 +38,7 @@ class DelayLine {
 
     void reset() {
         writeIndex = 0;
-        arm_fill_f32(0.0f, buffer, bufferSize);
+        arm_fill_f32(0.0f, buffer, static_cast<uint32_t>(bufferSize));
     }
 
     static void copyReverseCircular(const float *buffer, float *dst, const size_t nElements, const size_t bufferSize, const size_t index) noexcept {

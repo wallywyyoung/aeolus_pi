@@ -28,7 +28,7 @@
 
 using namespace std::literals::chrono_literals;
 
-AlsaAudioInterface::AlsaAudioInterface(std::function<void(float (&out)[PROCESS_SAMPLES_SIZE])> processAudio)
+AlsaAudioInterface::AlsaAudioInterface(std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio)
     : audioThreadObjects{ processAudio } {
     std::ifstream stream(CONFIG_FILE);
     auto          config             = nlohmann::json::parse(stream);
@@ -41,7 +41,7 @@ AlsaAudioInterface::~AlsaAudioInterface() {
     endPlayback();
 }
 
-static void AlsaErrorChecker(const int &error, const std::string &method) {
+static void AlsaErrorChecker(const int error, const std::string &method) {
     if (error < 0) {
         throw std::runtime_error(method + " failed: " + static_cast<std::string>(snd_strerror(error)));
     }
@@ -99,13 +99,13 @@ void AlsaAudioInterface::beginPlayback() {
 void AlsaAudioInterface::audioHandler(const AudioThreadObjects *a) {
     SimdUtilities::enableFlushToZero();
     snd_pcm_sframes_t                       available, written;
-    alignas(CACHE_LINE_BYTES) static float   fBuffer[PROCESS_SAMPLES_SIZE];
-    alignas(CACHE_LINE_BYTES) static uint8_t oBuffer[PROCESS_SAMPLES_SIZE * 3];
+    alignas(CACHE_LINE_BYTES) static float   fBuffer[BLOCK_SAMPLES];
+    alignas(CACHE_LINE_BYTES) static uint8_t oBuffer[BLOCK_SAMPLES * 3];
     do {
         available = snd_pcm_avail_update(a->playback);
         if (available < 0) {
-            std::cerr << "snd_pcm_avail_update error: " << snd_strerror(available) << std::endl;
-            AlsaErrorChecker(snd_pcm_recover(a->playback, available, 1), "snd_pcm_recover");
+            std::cerr << "snd_pcm_avail_update error: " << snd_strerror(static_cast<int>(available)) << std::endl;
+            AlsaErrorChecker(snd_pcm_recover(a->playback, static_cast<int>(available), 1), "snd_pcm_recover");
             continue;
         }
         if (available < BLOCK_FRAMES) {
@@ -118,8 +118,8 @@ void AlsaAudioInterface::audioHandler(const AudioThreadObjects *a) {
         written = snd_pcm_writei(a->playback, oBuffer, BLOCK_FRAMES);
 
         if (written < 0) {
-            std::cerr << "snd_pcm_writei failed: " << snd_strerror(written) << std::endl;
-            AlsaErrorChecker(snd_pcm_recover(a->playback, written, 1), "snd_pcm_recover");
+            std::cerr << "snd_pcm_writei failed: " << snd_strerror(static_cast<int>(written)) << std::endl;
+            AlsaErrorChecker(snd_pcm_recover(a->playback, static_cast<int>(written), 1), "snd_pcm_recover");
             continue;
         }
 

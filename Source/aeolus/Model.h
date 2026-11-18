@@ -21,6 +21,8 @@
 #pragma once
 
 #include "aeolus/AddSynth.h"
+#include <string>
+#include <vector>
 
 /**
  * @brief A collection of all available stops.
@@ -30,19 +32,24 @@
  */
 
 class Model {
-public:
+  public:
     explicit Model();
     ~Model();
-    Model(const Model&) = delete;
-    Model& operator=(const Model&) = delete;
-    Model(Model&&) = delete;
-    Model& operator=(Model&&) = delete;
+    Model(const Model &)                                       = delete;
+    Model &operator=(const Model &)                            = delete;
+    Model(Model &&)                                            = delete;
+    Model                                 &operator=(Model &&) = delete;
     [[nodiscard]] std::vector<std::string> getStopNames() const;
-    [[nodiscard]] size_t getStopsCount() const { return synths.size(); }
-    AddSynth operator[](const int idx) { return synths[idx]; }
-    AddSynth operator[](const int idx) const { return synths[idx]; }
-private:
+    [[nodiscard]] uint32_t                 getStopsCount() const {
+        return static_cast<uint32_t>(synths.size());
+    }
+    AddSynth operator[](const uint32_t idx) {
+        return synths[idx];
+    }
+    AddSynth operator[](const uint32_t idx) const {
+        return synths[idx];
+    }
+
+  private:
     std::vector<AddSynth> synths{};
 };
-
-

@@ -31,8 +31,8 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
 
     server.Post("/stop", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<int>();
-        auto divisionID = payload.at("division_id").get<int>();
+        auto id = payload.at("id").get<uint32_t>();
+        auto divisionID = payload.at("division_id").get<uint32_t>();
         auto on = payload.at("on").get<bool>();
         if (on) {
             organ->setDivisionStopOn(divisionID, id);
@@ -44,8 +44,8 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
 
     server.Post("/coupler", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<int>();
-        auto divisionID = payload.at("division_id").get<int>();
+        auto id = payload.at("id").get<uint32_t>();
+        auto divisionID = payload.at("division_id").get<uint32_t>();
         auto on = payload.at("on").get<bool>();
         if (on) {
             organ->setDivisionCouplerOn(divisionID, id);
@@ -57,7 +57,7 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
 
     server.Post("/tremulant", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto divisionID = payload.at("division_id").get<int>();
+        auto divisionID = payload.at("division_id").get<uint32_t>();
         auto on = payload.at("on").get<bool>();
         if (on) {
             organ->setDivisionTremulantOn(divisionID);
@@ -69,7 +69,7 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
 
     server.Post("/swell", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto divisionID = payload.at("division_id").get<int>();
+        auto divisionID = payload.at("division_id").get<uint32_t>();
         auto value = payload.at("value").get<float>();
         organ->handleDivisionSwell(divisionID, value);
         res.set_content("Command processed successfully.", "text/plain");
@@ -77,30 +77,30 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
 
     server.Post("/setDivisionPiston", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<int>();
-        auto divisionID = payload.at("division_id").get<int>();
+        auto id = payload.at("id").get<uint32_t>();
+        auto divisionID = payload.at("division_id").get<uint32_t>();
         organ->setDivisionPiston(divisionID, id);
         res.set_content("Command processed successfully.", "text/plain");
     });
 
     server.Post("/recallDivisionPiston", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<int>();
-        auto divisionID = payload.at("division_id").get<int>();
+        auto id = payload.at("id").get<uint32_t>();
+        auto divisionID = payload.at("division_id").get<uint32_t>();
         organ->recallDivisionPiston(divisionID, id);
         res.set_content("Command processed successfully.", "text/plain");
     });
 
     server.Post("/setGlobalPiston", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<int>();
+        auto id = payload.at("id").get<uint32_t>();
         organ->setGlobalPiston(id);
         res.set_content("Command processed successfully.", "text/plain");
     });
 
     server.Post("/recallGlobalPiston", [&](const httplib::Request & req, httplib::Response & res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<int>();
+        auto id = payload.at("id").get<uint32_t>();
         organ->recallGlobalPiston(id);
         res.set_content("Command processed successfully.", "text/plain");
     });

@@ -18,8 +18,8 @@
 //
 // ----------------------------------------------------------------------------
 
-#include "IOManager.h"
 #include "aeolus/Model.h"
+#include "IOManager.h"
 
 Model::Model() {
     synths = IOManager::loadPipes();
@@ -28,7 +28,7 @@ Model::Model() {
 std::vector<std::string> Model::getStopNames() const {
     std::vector<std::string> stops;
     stops.reserve(synths.size());
-    for (const auto synth : synths) {
+    for (const auto &synth : synths) {
         stops.push_back(synth.getStopName());
     }
     return stops;

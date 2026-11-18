@@ -21,10 +21,11 @@
 
 #include "AlsaMidiInterface.h"
 #include "MidiData.h"
+#include <array>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
-#include <vector>
+#include <span>
 
 using namespace std::literals::chrono_literals;
 
@@ -39,9 +40,10 @@ AlsaMidiInterface::AlsaMidiInterface(std::function<void(const MidiData &)> submi
 
 AlsaMidiInterface::~AlsaMidiInterface() {
     endPollMidi();
+    snd_midi_event_free(midiThreadObjects.decoder);
 }
 
-inline static void AlsaErrorChecker(const int &error, const std::string &method) {
+inline static void AlsaErrorChecker(const int error, const std::string &method) {
     if (error < 0) {
         throw std::runtime_error(method + " failed: " + static_cast<std::string>(snd_strerror(error)));
     }
@@ -58,6 +60,8 @@ void AlsaMidiInterface::initMidi(const std::string &clientName) {
     midiThreadObjects.pfd  = std::make_unique<pollfd>();
 
     AlsaErrorChecker(snd_seq_nonblock(midiThreadObjects.sequencer, 1), "snd_seq_nonblock");
+    AlsaErrorChecker(snd_midi_event_new(0, &midiThreadObjects.decoder), "snd_midi_event_new");
+    snd_midi_event_no_status(midiThreadObjects.decoder, 1);
 }
 
 void AlsaMidiInterface::beginPollMidi() {
@@ -66,12 +70,17 @@ void AlsaMidiInterface::beginPollMidi() {
 }
 
 void *AlsaMidiInterface::midiHandler(const MidiThreadObjects *m) {
+    std::array<uint8_t, 3> bytes{};
     do {
         snd_seq_event_t *event;
         if (const int err = snd_seq_event_input(m->sequencer, &event); err < 0 || !event) {
             continue;
         }
-        if (MidiData midiData(*event); midiData.valid()) {
+        const auto length = snd_midi_event_decode(m->decoder, bytes.data(), static_cast<long>(bytes.size()), event);
+        if (length <= 0) {
+            continue;
+        }
+        if (MidiData midiData{ std::span(bytes).first(static_cast<size_t>(length)) }; midiData.valid()) {
             try {
                 m->submitMidiEvent(midiData);
             } catch (const std::exception &e) {

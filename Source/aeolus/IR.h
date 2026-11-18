@@ -22,23 +22,25 @@
 
 #include "AudioBuffer.h"
 
+#include <AudioFile/AudioFile.h>
 #include <string>
 #include <vector>
-#include <AudioFile/AudioFile.h>
 
 class IR : public AudioBuffer {
     std::string name;
 
-public:
+  public:
     explicit IR() = delete;
 
-    IR(const std::string& name, const AudioFile<float>& audioFile) : AudioBuffer(audioFile.getNumChannels(), audioFile.getNumSamplesPerChannel()), name(name) {
-        for (std::size_t i = 0; i < getNumChannels(); ++i) {
-            std::ranges::copy(audioFile.samples[i], audioBuffer.begin() + static_cast<std::vector<float>::difference_type>(i * bufferSize));
+    IR(const std::string &name, const AudioFile<float> &audioFile)
+        : AudioBuffer(static_cast<uint32_t>(audioFile.getNumChannels()), static_cast<uint32_t>(audioFile.getNumSamplesPerChannel())),
+          name(name) {
+        for (auto i = 0U; i < getNumChannels(); ++i) {
+            std::ranges::copy(audioFile.samples[i], audioBuffer.begin() + i * bufferSize);
         }
     }
 
-    IR(const IR& other) = default;
+    IR(const IR &other) = default;
 
     void clear() {
         name.clear();
@@ -48,5 +50,5 @@ public:
 
 struct IRs {
     std::vector<IR> irs{};
-    int longestIRFrames{};
+    uint32_t        longestIRFrames{};
 };

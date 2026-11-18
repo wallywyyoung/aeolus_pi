@@ -50,7 +50,7 @@ class alignas(64) PipeState {
 
     PipeState() = default;
     bool              operator==(const PipeState &other) const;
-    void              init(const StaticPipe *staticPipe, const float &newOutputGain, const float &newChiffGain);
-    [[nodiscard]] int getNote() const;
+    void              init(const StaticPipe *staticPipe, float newOutputGain, float newChiffGain);
+    [[nodiscard]] uint32_t getNote() const;
     void              playMono(std::array<float, BLOCK_FRAMES> &out);
 };

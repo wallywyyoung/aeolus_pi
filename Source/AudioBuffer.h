@@ -19,35 +19,48 @@
 
 #pragma once
 
-#include <vector>
 #include "MemoryConstants.h"
+#include <vector>
 
 class AudioBuffer {
-protected:
-    int channels;
+  protected:
+    uint32_t channels;
+    uint32_t bufferSize{};
 
-    std::size_t bufferSize{};
+    alignas(CACHE_LINE_BYTES) std::vector<float> audioBuffer{};
 
-    alignas (CACHE_LINE_BYTES) std::vector<float> audioBuffer{};
-
-public:
+  public:
     explicit AudioBuffer() = delete;
 
-    AudioBuffer(const int channels, const int bufferSize) : channels(channels), bufferSize(bufferSize), audioBuffer(channels * bufferSize, 0.0f) { }
+    AudioBuffer(const uint32_t channels, const uint32_t bufferSize)
+        : channels(channels),
+          bufferSize(bufferSize),
+          audioBuffer(channels * bufferSize, 0.0f) {
+    }
 
-    void setBuffer(const std::vector<float> &newBuffer){ audioBuffer = newBuffer; }
+    void setBuffer(const std::vector<float> &newBuffer) {
+        audioBuffer = newBuffer;
+    }
 
-    void applyGain(const float& gain);
+    void applyGain(float gain);
 
-    float* getWritePointer(const int channel) { return &audioBuffer[channel * bufferSize]; }
+    float *getWritePointer(const uint32_t channel) {
+        return &audioBuffer[channel * bufferSize];
+    }
 
-    [[nodiscard]] const float *getReadPointer(const int channel, const int offset = 0) const  { return &audioBuffer[channel * bufferSize + offset]; }
+    [[nodiscard]] const float *getReadPointer(const uint32_t channel, const uint32_t offset = 0) const {
+        return &audioBuffer[channel * bufferSize + offset];
+    }
 
-    [[nodiscard]] std::size_t getNumberFrames() const { return bufferSize; }
+    [[nodiscard]] uint32_t getNumberFrames() const {
+        return bufferSize;
+    }
 
-    [[nodiscard]] int getNumChannels() const { return channels; }
+    [[nodiscard]] uint32_t getNumChannels() const {
+        return channels;
+    }
 
-    void addFrom(int toChannel, int toStartOffset, const AudioBuffer& from, int fromChannel, int fromStartOffset, int sampleCount);
+    void addFrom(uint32_t toChannel, uint32_t toStartOffset, const AudioBuffer &from, uint32_t fromChannel, uint32_t fromStartOffset, uint32_t sampleCount);
 
     void clear();
 };

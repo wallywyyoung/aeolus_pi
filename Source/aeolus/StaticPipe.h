@@ -33,14 +33,14 @@
 class StaticPipe final {
   public:
     StaticPipe() = delete;
-    StaticPipe(const std::shared_ptr<AddSynth> &model, int note, float freq);
+    StaticPipe(const std::shared_ptr<AddSynth> &model, uint32_t note, float freq);
     StaticPipe(const StaticPipe &other) = delete;
     ~StaticPipe()                       = default;
 
     [[nodiscard]] std::shared_ptr<AddSynth> getModel() const noexcept {
         return model;
     }
-    [[nodiscard]] int getNote() const noexcept {
+    [[nodiscard]] uint32_t getNote() const noexcept {
         return note + model->getNoteMinimum();
     }
     [[nodiscard]] float getPipeHz() const noexcept;
@@ -49,22 +49,22 @@ class StaticPipe final {
 
   private:
     struct LoopSize {
-        int length;
-        int cycles;
+        uint32_t length;
+        uint32_t cycles;
     };
     static constexpr auto     CENTS_IN_OCTAVE            = 1200.0f;
     static constexpr auto     AUDIBLE_THRESHOLD_DB       = -40.0f;
     static constexpr auto     HARMONIC_SKIP_THRESHOLD_DB = -80.0f;
     static constexpr auto     DECIBEL_TO_LINEAR_APPROX   = 0.1661f;
-    static LoopSize           calculateLoopLength(float targetFrequencyHz, int sampleStep);
-    static void               attgain(float *att, const int &n, const float &p);
+    static LoopSize           calculateLoopLength(float targetFrequencyHz, uint32_t sampleStep);
+    static void               attgain(float *att, uint32_t n, float p);
     static float              exp2ap(float x);
     std::shared_ptr<AddSynth> model;
-    int                       note;
+    uint32_t                  note;
     float                     frequencyHz;
-    int                       attackFrames;         // _l0
-    int                       sampleStep;           // _k_s
-    int                       releaseBlocks;        // _k_r
+    uint32_t                  attackFrames;         // _l0
+    uint32_t                  sampleStep;           // _k_s
+    uint32_t                  releaseBlocks;        // _k_r
     float                     releaseDecayPerBlock; // _m_r
     float                     releasePhaseStep;     // _d_r
     float                     instability;          // _d_p

@@ -1,40 +1,41 @@
 
 #include "MidiData.h"
 
-#include <vector>
-
-#ifdef LINUX
-
-MidiData::MidiData(const snd_seq_event_t &event) { *this = event; }
-
-MidiData &MidiData::operator=(const snd_seq_event_t &event) {
-    switch (event.type) {
-        case SND_SEQ_EVENT_NOTEON:
-            eventType = event.data.note.velocity ? NOTE_ON : NOTE_OFF;
-            channel = event.data.note.channel;
-            param = event.data.note.note;
+MidiData::MidiData(const std::span<const uint8_t> bytes)
+    : eventType{ INVALID },
+      channel{ 0U },
+      param{ 0U },
+      value{ 0U } {
+    enum StatusByte : uint8_t {
+        STATUS_NOTE_OFF   = 0x80,
+        STATUS_NOTE_ON    = 0x90,
+        STATUS_CONTROLLER = 0xB0,
+        STATUS_PROGRAM    = 0xC0,
+    };
+    channel = bytes[0] & 0x0FU;
+    switch (bytes[0] & 0xF0U) {
+        case STATUS_NOTE_ON:
+            eventType = bytes[2] != 0 ? NOTE_ON : NOTE_OFF;
+            param     = bytes[1] & 0x7FU;
             break;
-        case SND_SEQ_EVENT_NOTEOFF:
+        case STATUS_NOTE_OFF:
             eventType = NOTE_OFF;
-            channel = event.data.note.channel;
-            param = event.data.note.note;
+            param     = bytes[1] & 0x7FU;
             break;
-        case SND_SEQ_EVENT_CONTROLLER:
+        case STATUS_CONTROLLER:
             eventType = CC;
-            channel = event.data.control.channel;
-            param = event.data.control.param;
-            value = event.data.control.value;
+            param     = bytes[1] & 0x7FU;
+            value     = bytes[2] & 0x7FU;
             break;
-        case SND_SEQ_EVENT_PGMCHANGE:
+        case STATUS_PROGRAM:
             eventType = PC;
-            channel = event.data.control.channel;
-            value = event.data.control.value;
+            value     = bytes[1] & 0x7FU;
             break;
-        default: eventType = INVALID; break;
+        default:
+            break;
     }
-    return *this;
 }
 
-#endif
-
-bool MidiData::valid() const { return eventType != INVALID; }
+bool MidiData::valid() const {
+    return eventType != INVALID;
+}

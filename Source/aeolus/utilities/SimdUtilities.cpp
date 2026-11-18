@@ -41,7 +41,7 @@ void SimdUtilities::convertF32ToS16(const float (&in)[ALSA_BUFFER_SAMPLES_SIZE],
     const auto min   = vdupq_n_f32(-1.0f);
     const auto max   = vdupq_n_f32(1.0f);
     const auto scale = vdupq_n_f32(32767.0f);
-    for (auto i = 0; i + 4 <= ALSA_BUFFER_SAMPLES_SIZE; i += 4) {
+    for (auto i = 0U; i + 4U <= ALSA_BUFFER_SAMPLES_SIZE; i += 4U) {
         auto in0 = vld1q_f32(in + i);
         in0      = vmaxq_f32(min, vminq_f32(max, in0));
         in0      = vmulq_f32(in0, scale);
@@ -91,7 +91,7 @@ static void softClip(float32x4_t &a, float32x4_t &b) {
 }
 
 void SimdUtilities::convertF32ToS24(const float (&in)[BLOCK_SAMPLES], std::uint8_t (&out)[BLOCK_SAMPLES * 3]) {
-    for (auto i = 0; i + 8 <= BLOCK_SAMPLES; i += 8) {
+    for (auto i = 0U; i + 8U <= BLOCK_SAMPLES; i += 8U) {
         auto in0 = vld1q_f32(in + i);
         auto in1 = vld1q_f32(in + i + 4);
         softClip(in0, in1);
@@ -102,7 +102,7 @@ void SimdUtilities::convertF32ToS24(const float (&in)[BLOCK_SAMPLES], std::uint8
     }
 }
 void SimdUtilities::convertF32NonInterleavedToS24Interleaved(const float (&input)[BLOCK_SAMPLES], std::uint8_t (&output)[BLOCK_SAMPLES * 3]) {
-    for (auto i = 0; i + 4 <= BLOCK_FRAMES; i += 4) {
+    for (auto i = 0U; i + 4U <= BLOCK_FRAMES; i += 4U) {
         const auto left0  = vld1q_f32(input + i);
         const auto right0 = vld1q_f32(input + BLOCK_FRAMES + i);
         const auto duple0 = vzipq_f32(left0, right0);
@@ -117,7 +117,7 @@ void SimdUtilities::convertF32NonInterleavedToS24Interleaved(const float (&input
 }
 
 void SimdUtilities::copyF32NonInterleavedToInterleaved(const float *left, const float *right, float (&out)[BLOCK_SAMPLES]) {
-    for (auto i = 0; i + 8 <= BLOCK_FRAMES; i += 8) {
+    for (auto i = 0U; i + 8U <= BLOCK_FRAMES; i += 8U) {
         const auto          left0  = vld1q_f32(left + i);
         const auto          left1  = vld1q_f32(left + i + 4);
         const auto          right0 = vld1q_f32(right + i);
@@ -130,10 +130,10 @@ void SimdUtilities::copyF32NonInterleavedToInterleaved(const float *left, const 
 }
 
 void SimdUtilities::lerpF32(const float *a, const float *b, float t, float *out, size_t size) {
-    const float32x4_t aT = vdupq_n_f32(1.0f - t);
+    const float32x4_t aT = vdupq_n_f32(1.0F - t);
     const float32x4_t bT = vdupq_n_f32(t);
-    auto              i  = 0;
-    for (; i + 8 <= size; i += 8) {
+    auto              i  = 0U;
+    for (; i + 8U <= size; i += 8U) {
         auto a0 = vld1q_f32(a + i);
         auto a1 = vld1q_f32(a + i + 4);
         auto b0 = vld1q_f32(b + i);
@@ -146,15 +146,15 @@ void SimdUtilities::lerpF32(const float *a, const float *b, float t, float *out,
         vst1q_f32(out + i + 4, vaddq_f32(a1, b1));
     }
     for (; i < size; ++i) {
-        out[i] = a[i] * (1.0f - t) + b[i] * t;
+        out[i] = a[i] * (1.0F - t) + b[i] * t;
     }
 }
 
 void SimdUtilities::reverseLerpF32(const float *a, const float *b, float t, float *out, size_t size) {
-    const float32x4_t aT = vdupq_n_f32(1.0f - t);
+    const float32x4_t aT = vdupq_n_f32(1.0F - t);
     const float32x4_t bT = vdupq_n_f32(t);
-    auto              i  = 0;
-    for (; i + 8 <= size; i += 8) {
+    auto              i  = 0U;
+    for (; i + 8U <= size; i += 8U) {
         auto a0        = vld1q_f32(a + i);
         auto a1        = vld1q_f32(a + i + 4);
         auto b0        = vld1q_f32(b + i);
@@ -171,14 +171,14 @@ void SimdUtilities::reverseLerpF32(const float *a, const float *b, float t, floa
         vst1q_f32(out + size - i - 8, reversed2);
     }
     for (; i < size; ++i) {
-        out[size - 1 - i] = a[i] * (1.0f - t) + b[i] * t;
+        out[size - 1U - i] = a[i] * (1.0f - t) + b[i] * t;
     }
 }
 
 void SimdUtilities::multiplyRandomFactorAdditive(std::array<float, BLOCK_FRAMES> &buffer, const float factor) {
     const float32x4_t f       = vdupq_n_f32(factor);
     const auto        randoms = RandomTable::getInstance().getRandoms<BLOCK_FRAMES>();
-    for (auto i = 0; i + 8 <= BLOCK_FRAMES; i += 8) {
+    for (auto i = 0U; i + 8U <= BLOCK_FRAMES; i += 8U) {
         const auto in0 = vld1q_f32(buffer.data() + i);
         const auto in1 = vld1q_f32(buffer.data() + i + 4);
         const auto r0  = vld1q_f32(randoms + i);
@@ -194,7 +194,7 @@ void SimdUtilities::multiplyRandomFactorAdditive(std::array<float, BLOCK_FRAMES>
 
 void SimdUtilities::multiplyRandomEnvelopeAdditive(std::array<float, BLOCK_FRAMES> &buffer, const float *envelope) {
     const auto randoms = RandomTable::getInstance().getRandoms<BLOCK_FRAMES>();
-    for (auto i = 0; i + 8 <= BLOCK_FRAMES; i += 8) {
+    for (auto i = 0U; i + 8U <= BLOCK_FRAMES; i += 8U) {
         const auto in0 = vld1q_f32(buffer.data() + i);
         const auto in1 = vld1q_f32(buffer.data() + i + 4);
         const auto r0  = vld1q_f32(randoms + i);
@@ -212,7 +212,7 @@ void SimdUtilities::multiplyRandomEnvelopeAdditive(std::array<float, BLOCK_FRAME
 
 void SimdUtilities::multiplyFactorAdditive(std::array<float, BLOCK_FRAMES> &buffer, std::array<float, BLOCK_FRAMES> &swapBuffer, const float factor) {
     const auto f = vdupq_n_f32(factor);
-    for (auto i = 0; i + 8 <= BLOCK_FRAMES; i += 8) {
+    for (auto i = 0U; i + 8U <= BLOCK_FRAMES; i += 8U) {
         const auto out0 = vld1q_f32(buffer.data() + i);
         const auto out1 = vld1q_f32(buffer.data() + i + 4);
         const auto in0  = vld1q_f32(swapBuffer.data() + i);
@@ -227,7 +227,7 @@ void SimdUtilities::multiplyFactorAdditive(std::array<float, BLOCK_FRAMES> &buff
 }
 void SimdUtilities::multiplyFactor(float *buffer, const size_t size, const float factor) {
     const auto f = vdupq_n_f32(factor);
-    for (auto i = 0; i + 8 <= size; i += 8) {
+    for (auto i = 0U; i + 8U <= size; i += 8U) {
         const auto in0 = vld1q_f32(buffer + i);
         const auto in1 = vld1q_f32(buffer + i + 4);
         const auto m0  = vmulq_f32(in0, f);
@@ -239,7 +239,7 @@ void SimdUtilities::multiplyFactor(float *buffer, const size_t size, const float
 
 void SimdUtilities::multiplyFactorEnvelopeAdditive(std::array<float, BLOCK_FRAMES> &buffer, std::array<float, BLOCK_FRAMES> &swapBuffer, const float factor, const float *envelope) {
     const auto f = vdupq_n_f32(factor);
-    for (auto i = 0; i + 8 <= BLOCK_FRAMES; i += 8) {
+    for (auto i = 0U; i + 8U <= BLOCK_FRAMES; i += 8U) {
         const auto out0 = vld1q_f32(buffer.data() + i);
         const auto out1 = vld1q_f32(buffer.data() + i + 4);
         const auto in0  = vld1q_f32(swapBuffer.data() + i);
@@ -256,7 +256,7 @@ void SimdUtilities::multiplyFactorEnvelopeAdditive(std::array<float, BLOCK_FRAME
 }
 
 void SimdUtilities::add(float *to, const float *from, size_t size) {
-    for (auto i = 0; i + 8 <= size; i += 8) {
+    for (auto i = 0U; i + 8U <= size; i += 8U) {
         auto       to0   = vld1q_f32(to + i);
         auto       to1   = vld1q_f32(to + i + 4);
         const auto from0 = vld1q_f32(from + i);

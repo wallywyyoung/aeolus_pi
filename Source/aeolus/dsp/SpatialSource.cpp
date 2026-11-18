@@ -47,9 +47,9 @@ float SpatialSource::Position::angleTo(const Position &other) const noexcept {
     return out1 - out2;
 }
 
-void SpatialSource::init(const int note, const float fd, const float fn) {
+void SpatialSource::init(const uint32_t note, const float fd, const float fn) {
     reset();
-    const auto offset = PIPE_SPACING_METRES_PER_SEMITONE * fd / fn * static_cast<float>(abs(note - CENTRE_NOTE));
+    const auto offset = PIPE_SPACING_METRES_PER_SEMITONE * fd / fn * static_cast<float>(std::abs(static_cast<int>(note) - CENTRE_NOTE));
     sourcePosition.x  = std::min(offset, MAX_SOURCE_OFFSET_METRES) * (note % 2 != 0 ? 1.0F : -1.0F);
     sourcePosition.y  = PIPE_HEIGHT_METRES;
     recalculate();
@@ -97,8 +97,8 @@ void SpatialSource::recalculate() {
 
     const auto leftDistance  = sourcePosition.distanceTo(left);
     const auto rightDistance = sourcePosition.distanceTo(right);
-    leftDelayFrames          = static_cast<int>(roundf((leftDistance - PIPE_HEIGHT_METRES) * SAMPLE_RATE_F * SOUND_SECONDS_PER_METRE));
-    rightDelayFrames         = static_cast<int>(roundf((rightDistance - PIPE_HEIGHT_METRES) * SAMPLE_RATE_F * SOUND_SECONDS_PER_METRE));
+    leftDelayFrames          = static_cast<uint32_t>(roundf((leftDistance - PIPE_HEIGHT_METRES) * SAMPLE_RATE_F * SOUND_SECONDS_PER_METRE));
+    rightDelayFrames         = static_cast<uint32_t>(roundf((rightDistance - PIPE_HEIGHT_METRES) * SAMPLE_RATE_F * SOUND_SECONDS_PER_METRE));
 
     constexpr auto att = 0.7f; // [0..1]
 
@@ -110,6 +110,6 @@ void SpatialSource::recalculate() {
     lowPassFilterR.calculateCoefficients(cutoffHzAtDistance(rightDistance));
 }
 
-[[nodiscard]] size_t SpatialSource::getPostFxFrames() const {
-    return static_cast<size_t>(std::max(leftDelayFrames, rightDelayFrames));
+[[nodiscard]] uint32_t SpatialSource::getPostFxFrames() const {
+    return std::max(leftDelayFrames, rightDelayFrames);
 }

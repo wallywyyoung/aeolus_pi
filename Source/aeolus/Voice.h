@@ -23,30 +23,32 @@
 #include "aeolus/PipeState.h"
 #include "aeolus/dsp/Chiff.h"
 #include "aeolus/dsp/SpatialSource.h"
+#include <limits>
 
 /**
  * @brief Single voice associated with a single pipe.
  */
 class Voice {
-    constexpr static auto CHIFF_ROLLOFF_HZ     = 3000.0f;
-    constexpr static auto BASE_CHIFF_INTENSITY = 0.02f;
+    constexpr static auto CHIFF_ROLLOFF_HZ     = 3000.0F;
+    constexpr static auto BASE_CHIFF_INTENSITY = 0.02F;
 
-    PipeState                       state{};         ///< Pipe state associated with this voice.
-    int                             stopIndex{ -1 }; /// Index of the stop associated with this voice. This is used to tell which stops are voiced.
+    PipeState                       state{};               ///< Pipe state associated with this voice.
+    uint32_t                        stopIndex{ SENTINEL }; /// Index of the stop associated with this voice. This is used to tell which stops are voiced.
     std::array<float, BLOCK_FRAMES> buffer{ 0.0f };
     SpatialSource                   spatialSource{}; /// Stereo spatial modeller.
     Chiff                           chiff{};         /// Attack chiff.
   public:
-    Voice() = default;
-    void init(const std::shared_ptr<StaticPipe> &staticPipe, const float &outputGain, const float &chiffGain, const int &newStopIndex);
+    static constexpr auto SENTINEL = std::numeric_limits<uint32_t>::max();
+    Voice()                        = default;
+    void init(const std::shared_ptr<StaticPipe> &staticPipe, float outputGain, float chiffGain, uint32_t newStopIndex);
     void release();
     void process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out);
 
-    [[nodiscard]] bool isOver() const noexcept;
-    [[nodiscard]] bool isActive() const noexcept;
-    [[nodiscard]] bool isActiveForStopNote(const int &thisStopIndex, const int &note) const noexcept;
-    [[nodiscard]] int  getNote() const;
-    [[nodiscard]] int  getStopIndex() const noexcept {
+    [[nodiscard]] bool     isOver() const noexcept;
+    [[nodiscard]] bool     isActive() const noexcept;
+    [[nodiscard]] bool     isActiveForStopNote(uint32_t thisStopIndex, uint32_t note) const noexcept;
+    [[nodiscard]] uint32_t getNote() const;
+    [[nodiscard]] uint32_t getStopIndex() const noexcept {
         return stopIndex;
     }
 };

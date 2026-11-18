@@ -9,10 +9,9 @@
 
 class Convolver {
     StereoPartitionedConvolver stereoPartitionedConvolver;
-    std::array<float, BLOCK_FRAMES> leftFir{}, rightFir{};
 
-public:
-    void init(const IR& ir) {
+  public:
+    void init(const IR &ir) {
         stereoPartitionedConvolver.init(ir);
     }
 
