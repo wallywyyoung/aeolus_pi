@@ -132,7 +132,7 @@ void SimdUtilities::copyF32NonInterleavedToInterleaved(const float *left, const 
 void SimdUtilities::lerpF32(const float *a, const float *b, float t, float *out, size_t size) {
     const float32x4_t aT = vdupq_n_f32(1.0F - t);
     const float32x4_t bT = vdupq_n_f32(t);
-    auto              i  = 0U;
+    size_t            i  = 0U;
     for (; i + 8U <= size; i += 8U) {
         auto a0 = vld1q_f32(a + i);
         auto a1 = vld1q_f32(a + i + 4);
@@ -153,7 +153,7 @@ void SimdUtilities::lerpF32(const float *a, const float *b, float t, float *out,
 void SimdUtilities::reverseLerpF32(const float *a, const float *b, float t, float *out, size_t size) {
     const float32x4_t aT = vdupq_n_f32(1.0F - t);
     const float32x4_t bT = vdupq_n_f32(t);
-    auto              i  = 0U;
+    size_t            i  = 0U;
     for (; i + 8U <= size; i += 8U) {
         auto a0        = vld1q_f32(a + i);
         auto a1        = vld1q_f32(a + i + 4);
@@ -227,7 +227,7 @@ void SimdUtilities::multiplyFactorAdditive(std::array<float, BLOCK_FRAMES> &buff
 }
 void SimdUtilities::multiplyFactor(float *buffer, const size_t size, const float factor) {
     const auto f = vdupq_n_f32(factor);
-    for (auto i = 0U; i + 8U <= size; i += 8U) {
+    for (size_t i = 0U; i + 8U <= size; i += 8U) {
         const auto in0 = vld1q_f32(buffer + i);
         const auto in1 = vld1q_f32(buffer + i + 4);
         const auto m0  = vmulq_f32(in0, f);
@@ -256,7 +256,7 @@ void SimdUtilities::multiplyFactorEnvelopeAdditive(std::array<float, BLOCK_FRAME
 }
 
 void SimdUtilities::add(float *to, const float *from, size_t size) {
-    for (auto i = 0U; i + 8U <= size; i += 8U) {
+    for (size_t i = 0U; i + 8U <= size; i += 8U) {
         auto       to0   = vld1q_f32(to + i);
         auto       to1   = vld1q_f32(to + i + 4);
         const auto from0 = vld1q_f32(from + i);

@@ -120,7 +120,7 @@ void Organ::recallGlobalPiston(const uint32_t piston) {
 }
 
 void Organ::recallGlobalPiston(const GlobalPiston &piston) {
-    for (auto i = 0U; i < piston.divisions.size(); ++i) {
+    for (size_t i = 0U; i < piston.divisions.size(); ++i) {
         divisions[i]->recallPiston(piston.divisions[i]);
     }
 }

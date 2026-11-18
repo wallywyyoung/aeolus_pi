@@ -243,11 +243,8 @@ void Division::releaseVoicesOfDisabledStops() {
             voice->release();
             continue;
         }
-        for (auto stopIndex = 0U; stopIndex < stops.size(); ++stopIndex) {
-            if (voice->getStopIndex() == stopIndex && !stops[stopIndex].isEnabled()) {
-                voice->release();
-                break;
-            }
+        if (!stops[voice->getStopIndex()].isEnabled()) {
+            voice->release();
         }
     }
 }
@@ -256,7 +253,7 @@ void Division::triggerVoicesOfEnabledStops() {
     if (aggregatedKeysState.none()) {
         return;
     }
-    for (auto note = 0U; note < aggregatedKeysState.size(); ++note) {
+    for (auto note = 0U; note < TOTAL_NOTES; ++note) {
         if (!aggregatedKeysState[note]) {
             continue;
         }

@@ -90,14 +90,14 @@ std::vector<AddSynth> IOManager::loadPipes() {
 
 void IOManager::HN_func_fromJson(HN_func &hnFunc, nlohmann::json &v) {
     const auto count = std::min(hnFunc._h.size(), v.size());
-    for (auto i = 0U; i < count; ++i) {
+    for (size_t i = 0U; i < count; ++i) {
         N_func_fromJson(hnFunc._h[i], v[i]);
     }
 }
 
 void IOManager::HN_func_fromStream(HN_func &hnFunc, std::istream &stream, const uint32_t nHarm) {
     const auto m = std::min(hnFunc._h.size(), static_cast<size_t>(nHarm));
-    for (auto i = 0U; i < m; ++i) {
+    for (size_t i = 0U; i < m; ++i) {
         N_func_fromStream(hnFunc._h[i], stream);
     }
 }
@@ -106,7 +106,7 @@ void IOManager::N_func_fromJson(N_func &nFunc, const nlohmann::json &v) {
     nFunc._b = v["mask"];
     if (const auto &varr = v["values"]; varr.is_array()) {
         if (varr.size() >= nFunc._v.size()) {
-            for (auto i = 0U; i < nFunc._v.size(); ++i) {
+            for (size_t i = 0U; i < nFunc._v.size(); ++i) {
                 nFunc._v[i] = varr[i];
             }
         }
