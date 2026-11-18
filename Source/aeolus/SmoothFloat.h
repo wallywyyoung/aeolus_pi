@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -27,56 +28,75 @@
 /**
  * Parameter with smoothed float value.
  */
-class SmoothFloat
-{
-public:
+class SmoothFloat {
+  public:
     explicit SmoothFloat(float value = 0.0f, float min = 0.0f, float max = 1.0f, float smooth = 0.5f);
 
-    void setName(const std::string& n) { paramName = n; }
-    [[nodiscard]] const std::string& name() const noexcept { return paramName; }
-    void setValue(float v, float s, bool force = false);
-    void setValue(float v, bool force = false);
-    void setSmoothing(float s) noexcept;
-    void setRange(float min, float max);
-    SmoothFloat& operator = (float v);
+    void setName(const std::string &n) {
+        paramName = n;
+    }
+    [[nodiscard]] const std::string &name() const noexcept {
+        return paramName;
+    }
+    void         setValue(float v, float s, bool force = false);
+    void         setValue(float v, bool force = false);
+    void         setSmoothing(float s) noexcept;
+    void         setRange(float min, float max);
+    SmoothFloat &operator=(float v);
 
-    [[nodiscard]] float value() const noexcept { return currentValue; }
-    [[nodiscard]] float target() const noexcept { return targetValue; }
-    [[nodiscard]] float min() const noexcept { return minValue; }
-    [[nodiscard]] float max() const noexcept { return maxValue; }
-    [[nodiscard]] bool isSmoothing() const noexcept { return smoothing || currentValue != targetValue; }
-    [[nodiscard]] float nextValue();
-    [[nodiscard]] float& targetRef() noexcept { return targetValue; }
+    [[nodiscard]] float value() const noexcept {
+        return currentValue;
+    }
+    [[nodiscard]] float target() const noexcept {
+        return targetValue;
+    }
+    [[nodiscard]] float min() const noexcept {
+        return minValue;
+    }
+    [[nodiscard]] float max() const noexcept {
+        return maxValue;
+    }
+    [[nodiscard]] bool isSmoothing() const noexcept {
+        return smoothing || currentValue != targetValue;
+    }
+    [[nodiscard]] float  nextValue();
+    [[nodiscard]] float &targetRef() noexcept {
+        return targetValue;
+    }
 
-private:
+  private:
     void updateSmoothing();
 
-    std::string paramName;   ///< Optional parameter name.
+    std::string paramName; ///< Optional parameter name.
 
     float currentValue;
     float minValue;
     float maxValue;
     float targetValue;
     float frac;
-    bool smoothing;
+    bool  smoothing;
 };
 
 //----------------------------------------------------------
 
 template <size_t NUMBER_PARAMETERS>
 class SmoothFloatPool {
-public:
-    [[nodiscard]] static size_t size() { return NUMBER_PARAMETERS; }
-    SmoothFloat& operator[] (int index) {
-        if (index >= 0 && index < static_cast<int>(parameters.size())) return parameters.at(index);
+  public:
+    [[nodiscard]] static size_t size() {
+        return NUMBER_PARAMETERS;
+    }
+    SmoothFloat &operator[](int index) {
+        if (index >= 0 && index < static_cast<int>(parameters.size()))
+            return parameters.at(index);
         throw std::out_of_range("Index out of range");
     }
-    const SmoothFloat& operator[] (int index) const {
-        if (index >= 0 && index < static_cast<int>(parameters.size())) return parameters.at(index);
+    const SmoothFloat &operator[](int index) const {
+        if (index >= 0 && index < static_cast<int>(parameters.size()))
+            return parameters.at(index);
         throw std::out_of_range("Index out of range");
     }
-    SmoothFloat& findByName(const std::string& n) {
-        for (auto& parameter : parameters) {
+    SmoothFloat &findByName(const std::string &n) {
+        for (auto &parameter : parameters) {
             if (parameter.name() == n) {
                 return parameter;
             }
@@ -84,7 +104,6 @@ public:
         throw std::out_of_range("Index out of range");
     }
 
-private:
+  private:
     std::array<SmoothFloat, NUMBER_PARAMETERS> parameters;
 };
-
