@@ -76,10 +76,6 @@ add_executable(aeolus_pi
         Source/aeolus/utilities/SimdUtilities.cpp
         Source/aeolus/utilities/SimdUtilities.h
         Source/aeolus/dsp/DelayLineStatic.h
-        Source/AlsaMidiInterface.h
-        Source/AlsaMidiInterface.cpp
-        Source/RtAudioInterface.h
-        Source/RtAudioInterface.cpp
         Source/RestManager.h
         Source/RestManager.cpp
         Source/aeolus/PipeState.h
@@ -93,8 +89,6 @@ add_executable(aeolus_pi
         Source/aeolus/dsp/Convolver.h
         Source/aeolus/dsp/DelayLegacy.h
         Source/ObjectBuffer.h
-        Source/RtMidiInterface.cpp
-        Source/RtMidiInterface.h
 )
 
 find_package(AudioFile CONFIG REQUIRED)
@@ -106,28 +100,38 @@ target_link_libraries(aeolus_pi PRIVATE httplib::httplib)
 find_package(nlohmann_json CONFIG REQUIRED)
 target_link_libraries(aeolus_pi PRIVATE nlohmann_json::nlohmann_json)
 
-find_package(RtAudio CONFIG REQUIRED)
-target_link_libraries(aeolus_pi PRIVATE RtAudio::rtaudio)
-
-find_package(rtmidi CONFIG REQUIRED)
-target_link_libraries(aeolus_pi PRIVATE RtMidi::rtmidi)
-
 set(CMSIS_DSP_DIR ${CMAKE_SOURCE_DIR}/External/CMSIS-DSP)
-include_directories(${CMSIS_DSP_DIR}/include)
+include_directories(SYSTEM ${CMSIS_DSP_DIR}/include)
 add_compile_definitions(ARM_MATH_NEON __GNUC_PYTHON__)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    find_package(RtAudio CONFIG REQUIRED)
+    target_link_libraries(aeolus_pi PRIVATE RtAudio::rtaudio)
+
+    find_package(rtmidi CONFIG REQUIRED)
+    target_link_libraries(aeolus_pi PRIVATE RtMidi::rtmidi)
+
+    target_sources(aeolus_pi PRIVATE
+            Source/RtMidiInterface.cpp
+            Source/RtMidiInterface.h
+            Source/RtAudioInterface.h
+            Source/RtAudioInterface.cpp)
+
     target_compile_definitions(aeolus_pi PRIVATE MACOS)
+
     target_link_libraries(aeolus_pi PRIVATE ${CMSIS_DSP_DIR}/lib/macOS/libCMSISDSP.a)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(aeolus_pi PRIVATE
             Source/AlsaAudioInterface.cpp
-            Source/AlsaAudioInterface.h)
+            Source/AlsaAudioInterface.h
+            Source/AlsaMidiInterface.h
+            Source/AlsaMidiInterface.cpp)
     find_package(ALSA REQUIRED)
     target_link_libraries(aeolus_pi PRIVATE ALSA::ALSA ${CMSIS_DSP_DIR}/lib/Linux/libCMSISDSP.a)
     target_compile_definitions(aeolus_pi PRIVATE LINUX)
 endif()
 
 target_compile_definitions(aeolus_pi PRIVATE $<$<CONFIG:Debug>:DEBUG>)
+target_compile_options(aeolus_pi PRIVATE -Wall -Wextra -Wconversion -Wsign-conversion -Wdouble-promotion)
 
 file(COPY Resources DESTINATION ${CMAKE_BINARY_DIR})
