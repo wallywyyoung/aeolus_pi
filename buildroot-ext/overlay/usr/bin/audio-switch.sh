@@ -3,9 +3,9 @@
 case "$1" in
     start)
         # Shairport-sync is starting playback
-        killall -STOP organ_software || killall organ_software
+        /etc/init.d/S21organ stop
         ;;
     stop)
-        /etc/init.d/S99organ start
+        /etc/init.d/S21organ start
         ;;
 esac

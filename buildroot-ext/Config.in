@@ -1,5 +1,2 @@
-config BR2_PACKAGE_AEOLUS_PI
-	bool "aeolus_pi"
-	default y
-	help
-	  Aeolus organ synthesizer for the Raspberry Pi 4b.
+source "$BR2_EXTERNAL_AEOLUS_PATH/package/adamstark-audiofile/Config.in"
+source "$BR2_EXTERNAL_AEOLUS_PATH/package/aeolus-pi/Config.in"

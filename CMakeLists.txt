@@ -18,11 +18,15 @@ cmake_minimum_required(VERSION 3.25)
 
 project(aeolus_pi)
 
+include(GNUInstallDirs)
+
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mcpu=cortex-a72 -march=armv8-a+simd")
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -ffast-math -DARM_MATH_LOOPUNROLL")
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -ffast-math")
 
 include_directories(Source)
 
@@ -94,8 +98,15 @@ add_executable(aeolus_pi
 find_package(AudioFile CONFIG REQUIRED)
 target_link_libraries(aeolus_pi PRIVATE AudioFile::AudioFile)
 
-find_package(httplib CONFIG REQUIRED)
-target_link_libraries(aeolus_pi PRIVATE httplib::httplib)
+find_package(httplib CONFIG QUIET)
+if(httplib_FOUND)
+    target_link_libraries(aeolus_pi PRIVATE httplib::httplib)
+else()
+    find_package(Threads REQUIRED)
+    find_path(HTTPLIB_INCLUDE_DIRECTORY httplib.h REQUIRED)
+    target_include_directories(aeolus_pi SYSTEM PRIVATE ${HTTPLIB_INCLUDE_DIRECTORY})
+    target_link_libraries(aeolus_pi PRIVATE Threads::Threads)
+endif()
 
 find_package(nlohmann_json CONFIG REQUIRED)
 target_link_libraries(aeolus_pi PRIVATE nlohmann_json::nlohmann_json)
@@ -128,10 +139,16 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             Source/AlsaMidiInterface.cpp)
     find_package(ALSA REQUIRED)
     target_link_libraries(aeolus_pi PRIVATE ALSA::ALSA ${CMSIS_DSP_DIR}/lib/Linux/libCMSISDSP.a)
-    target_compile_definitions(aeolus_pi PRIVATE LINUX)
+    target_compile_definitions(aeolus_pi PRIVATE LINUX AEOLUS_DATA_DIRECTORY="${CMAKE_INSTALL_FULL_DATADIR}/aeolus_pi")
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+        target_compile_options(aeolus_pi PRIVATE -mcpu=cortex-a72)
+    endif()
 endif()
 
 target_compile_definitions(aeolus_pi PRIVATE $<$<CONFIG:Debug>:DEBUG>)
 target_compile_options(aeolus_pi PRIVATE -Wall -Wextra -Wconversion -Wsign-conversion -Wdouble-promotion)
 
 file(COPY Resources DESTINATION ${CMAKE_BINARY_DIR})
+
+install(TARGETS aeolus_pi RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY Resources DESTINATION ${CMAKE_INSTALL_DATADIR}/aeolus_pi PATTERN "44100" EXCLUDE PATTERN "*.md" EXCLUDE PATTERN ".DS_Store" EXCLUDE)

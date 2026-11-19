@@ -1,7 +1,7 @@
 BR_DIR = buildroot
-BR_EXT = $(PWD)/buildroot-ext
+BR_EXT = $(CURDIR)/buildroot-ext
 DEFCONFIG = $(BR_EXT)/raspberrypi4_64_defconfig
-DEBUG_FRAGMENT = $(PWD)/buildroot-ext/debug/debug.config
+DEBUG_FRAGMENT = $(BR_EXT)/debug/debug.config
 
 .PHONY: all setup software config buildroot clean
 
@@ -26,14 +26,8 @@ config:
 
 buildroot: config
 	@echo "Building Buildroot OS..."
-	@if [ -n "$(DEBUG)" ]; then \
-		mkdir -p $(BR_EXT)/overlay/etc/init.d; \
-		cp $(BR_EXT)/debug/S01bootlog $(BR_EXT)/overlay/etc/init.d/S01bootlog; \
-		chmod +x $(BR_EXT)/overlay/etc/init.d/S01bootlog; \
-	fi
 	$(MAKE) -C $(BR_DIR)
 
 clean:
 	rm -rf build
-	rm -f $(BR_EXT)/overlay/etc/init.d/S01bootlog
 	$(MAKE) -C $(BR_DIR) clean

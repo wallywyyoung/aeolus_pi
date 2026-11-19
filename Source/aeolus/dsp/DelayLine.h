@@ -21,6 +21,8 @@
 #pragma once
 
 #include <arm_math.h>
+#include <cstdlib>
+
 /**
  * @brief Delay line with samples linear interpolation.
  */

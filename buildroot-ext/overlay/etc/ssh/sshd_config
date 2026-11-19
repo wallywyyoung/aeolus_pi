@@ -1,4 +1,8 @@
-PermitRootLogin yes
-PermitEmptyPasswords yes
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+AuthorizedKeysFile .ssh/authorized_keys
 Port 22
 UsePAM no
+Subsystem sftp /usr/libexec/sftp-server

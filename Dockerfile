@@ -8,4 +8,5 @@ COPY . .
 
 RUN chmod +x ./init.sh && ./init.sh
 
-ENTRYPOINT ["make", "-C", "buildroot"]
+ENTRYPOINT ["make"]
+CMD ["buildroot"]

@@ -3,13 +3,12 @@
 case "$1" in
     start)
         printf "Starting shairport-sync: "
-        start-stop-daemon -S -q --background --exec /usr/bin/shairport-sync -- -v
+        start-stop-daemon -S -q --background -m -p /var/run/shairport-sync.pid --exec /usr/bin/shairport-sync -- -v
         [ $? = 0 ] && echo "OK" || echo "FAIL"
         ;;
     stop)
         printf "Stopping shairport-sync: "
-        start-stop-daemon -K -q --exec /usr/bin/shairport-sync \
-            -p /var/run/shairport-sync/shairport-sync.pid
+        start-stop-daemon -K -q -p /var/run/shairport-sync.pid
         [ $? = 0 ] && echo "OK" || echo "FAIL"
         ;;
     restart)
