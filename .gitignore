@@ -3,3 +3,6 @@ build
 Builds
 .DS_Store
 buildroot-ext/overlay/etc/wpa_supplicant.conf
+buildroot-ext/overlay/etc/ssh/ssh_host_*
+buildroot-ext/overlay/root/.ssh/authorized_keys
+images/

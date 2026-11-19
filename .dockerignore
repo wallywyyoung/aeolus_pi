@@ -2,6 +2,12 @@ buildroot/output/
 buildroot/dl/
 buildroot/.config
 buildroot/.config.old
+build/
+cmake-build-*/
+archive/
+images/
+**/.DS_Store
 **/*.o
 **/*.a
+!External/CMSIS-DSP/lib/**/*.a
 **/*.pyc
