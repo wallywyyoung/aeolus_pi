@@ -1,0 +1,630 @@
+{
+    "divisions": [
+        {
+            "name": "Grand-Orgue",
+            "mnemonic": "G.O.",
+            "link": [
+                "Positif",
+                "Récit"
+            ],
+            "swell": false,
+            "tremulant": false,
+            "stops": [
+                {
+                    "name": "Montre\n16",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_go_montre16"
+                },
+                {
+                    "name": "Bourdon\n16",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_go_bourdon16"
+                },
+                {
+                    "name": "Montre\n8",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_go_montre8"
+                },
+                {
+                    "name": "Bourdon\n8",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_go_bourdon8"
+                },
+                {
+                    "name": "Flûte harmonique\n8",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_go_flute_harmonique8"
+                },
+                {
+                    "name": "Salicional\n8",
+                    "type": "string",
+                    "chiff": 0.1,
+                    "pipe": "ss_go_salicional8"
+                },
+                {
+                    "name": "Gambe\n8",
+                    "type": "string",
+                    "chiff": 0.1,
+                    "pipe": "ss_go_gambe8"
+                },
+                {
+                    "name": "Prestant\n4",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_go_prestant4"
+                },
+                {
+                    "name": "Flûte octaviante\n4",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_go_flute_octaviante4"
+                },
+                {
+                    "name": "Quinte\n2 2/3",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_go_quinte2_2_3"
+                },
+                {
+                    "name": "Doublette\n2",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_go_doublette2"
+                },
+                {
+                    "name": "Fourniture\nV",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "zones": [
+                        {
+                            "range": [
+                                36,
+                                52
+                            ],
+                            "pipe": [
+                                "ss_go_fourniture_1_1_3",
+                                "ss_go_fourniture_1",
+                                "ss_go_fourniture_2_3",
+                                "ss_go_fourniture_1_2",
+                                "ss_go_fourniture_1_3"
+                            ]
+                        },
+                        {
+                            "range": [
+                                53,
+                                64
+                            ],
+                            "pipe": [
+                                "ss_go_fourniture_2",
+                                "ss_go_fourniture_1_1_3",
+                                "ss_go_fourniture_1",
+                                "ss_go_fourniture_2_3",
+                                "ss_go_fourniture_1_2"
+                            ]
+                        },
+                        {
+                            "range": [
+                                65,
+                                76
+                            ],
+                            "pipe": [
+                                "ss_go_fourniture_4",
+                                "ss_go_fourniture_2_2_3",
+                                "ss_go_fourniture_2",
+                                "ss_go_fourniture_1_1_3",
+                                "ss_go_fourniture_1"
+                            ]
+                        },
+                        {
+                            "range": [
+                                77,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_go_fourniture_5_1_3",
+                                "ss_go_fourniture_4",
+                                "ss_go_fourniture_2_2_3",
+                                "ss_go_fourniture_2",
+                                "ss_go_fourniture_1_1_3"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Cymbale\nIV",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "zones": [
+                        {
+                            "range": [
+                                36,
+                                47
+                            ],
+                            "pipe": [
+                                "ss_go_cymbale_1_2",
+                                "ss_go_cymbale_1_3",
+                                "ss_go_cymbale_1_4",
+                                "ss_go_cymbale_1_6"
+                            ]
+                        },
+                        {
+                            "range": [
+                                48,
+                                54
+                            ],
+                            "pipe": [
+                                "ss_go_cymbale_2_3",
+                                "ss_go_cymbale_1_2",
+                                "ss_go_cymbale_1_3",
+                                "ss_go_cymbale_1_4"
+                            ]
+                        },
+                        {
+                            "range": [
+                                55,
+                                59
+                            ],
+                            "pipe": [
+                                "ss_go_cymbale_1",
+                                "ss_go_cymbale_2_3",
+                                "ss_go_cymbale_1_2",
+                                "ss_go_cymbale_1_3"
+                            ]
+                        },
+                        {
+                            "range": [
+                                60,
+                                66
+                            ],
+                            "pipe": [
+                                "ss_go_cymbale_1_1_3",
+                                "ss_go_cymbale_1",
+                                "ss_go_cymbale_2_3",
+                                "ss_go_cymbale_1_2"
+                            ]
+                        },
+                        {
+                            "range": [
+                                67,
+                                71
+                            ],
+                            "pipe": [
+                                "ss_go_cymbale_2",
+                                "ss_go_cymbale_1_1_3",
+                                "ss_go_cymbale_1",
+                                "ss_go_cymbale_2_3"
+                            ]
+                        },
+                        {
+                            "range": [
+                                72,
+                                78
+                            ],
+                            "pipe": [
+                                "ss_go_cymbale_2_2_3",
+                                "ss_go_cymbale_2",
+                                "ss_go_cymbale_1_1_3",
+                                "ss_go_cymbale_1"
+                            ]
+                        },
+                        {
+                            "range": [
+                                79,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_go_cymbale_4",
+                                "ss_go_cymbale_2_2_3",
+                                "ss_go_cymbale_2",
+                                "ss_go_cymbale_1_1_3"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Cornet\nV",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "zones": [
+                        {
+                            "range": [
+                                60,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_go_cornet_8",
+                                "ss_go_cornet_4",
+                                "ss_go_cornet_2_2_3",
+                                "ss_go_cornet_2",
+                                "ss_go_cornet_1_3_5"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Bombarde\n16",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_go_bombarde16"
+                },
+                {
+                    "name": "Trompette\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_go_trompette8"
+                },
+                {
+                    "name": "Clairon\n4",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "zones": [
+                        {
+                            "range": [
+                                36,
+                                83
+                            ],
+                            "pipe": [
+                                "ss_go_clairon_4"
+                            ]
+                        },
+                        {
+                            "range": [
+                                84,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_go_clairon_8"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Clairon-doublette\n2",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "zones": [
+                        {
+                            "range": [
+                                36,
+                                59
+                            ],
+                            "pipe": [
+                                "ss_go_clairon_doublette_2"
+                            ]
+                        },
+                        {
+                            "range": [
+                                60,
+                                71
+                            ],
+                            "pipe": [
+                                "ss_go_clairon_doublette_4"
+                            ]
+                        },
+                        {
+                            "range": [
+                                72,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_go_clairon_doublette_8"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Trompette en chamade\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_go_chamade_trompette8"
+                },
+                {
+                    "name": "Clairon en chamade\n4",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_go_chamade_clairon4"
+                }
+            ]
+        },
+        {
+            "name": "Positif",
+            "mnemonic": "Pos.",
+            "link": [
+                "Récit"
+            ],
+            "swell": false,
+            "tremulant": false,
+            "stops": [
+                {
+                    "name": "Montre\n8",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_pos_montre8"
+                },
+                {
+                    "name": "Cor de nuit\n8",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_pos_cor_de_nuit8"
+                },
+                {
+                    "name": "Salicional\n8",
+                    "type": "string",
+                    "chiff": 0.1,
+                    "pipe": "ss_pos_salicional8"
+                },
+                {
+                    "name": "Unda maris\n8",
+                    "type": "string",
+                    "chiff": 0.1,
+                    "pipe": "ss_pos_unda_maris8"
+                },
+                {
+                    "name": "Prestant\n4",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_pos_prestant4"
+                },
+                {
+                    "name": "Flûte douce\n4",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_pos_flute_douce4"
+                },
+                {
+                    "name": "Carillon\nI-III",
+                    "type": "principal",
+                    "chiff": 0.1,
+                    "zones": [
+                        {
+                            "range": [
+                                36,
+                                54
+                            ],
+                            "pipe": [
+                                "ss_pos_carillon_2_2_3"
+                            ]
+                        },
+                        {
+                            "range": [
+                                55,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_pos_carillon_2_2_3",
+                                "ss_pos_carillon_1_3_5",
+                                "ss_pos_carillon_1"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Trompette\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_pos_trompette8"
+                },
+                {
+                    "name": "Basson-hautbois\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_pos_basson_hautbois8"
+                },
+                {
+                    "name": "Clairon\n4",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "zones": [
+                        {
+                            "range": [
+                                36,
+                                78
+                            ],
+                            "pipe": [
+                                "ss_pos_clairon_4"
+                            ]
+                        },
+                        {
+                            "range": [
+                                79,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_pos_clairon_8"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Récit",
+            "mnemonic": "Réc.",
+            "swell": true,
+            "tremulant": true,
+            "tremulant_level": 0.2,
+            "stops": [
+                {
+                    "name": "Quintaton\n16",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_rec_quintaton16"
+                },
+                {
+                    "name": "Diapason\n8",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_rec_diapason8"
+                },
+                {
+                    "name": "Flûte harmonique\n8",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_rec_flute_harmonique8"
+                },
+                {
+                    "name": "Viole de gambe\n8",
+                    "type": "string",
+                    "chiff": 0.1,
+                    "pipe": "ss_rec_viole_de_gambe8"
+                },
+                {
+                    "name": "Voix céleste\n8",
+                    "type": "string",
+                    "chiff": 0.1,
+                    "pipe": "ss_rec_voix_celeste8"
+                },
+                {
+                    "name": "Flûte octaviante\n4",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_rec_flute_octaviante4"
+                },
+                {
+                    "name": "Octavin\n2",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_rec_octavin2"
+                },
+                {
+                    "name": "Cornet\nV",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "zones": [
+                        {
+                            "range": [
+                                60,
+                                91
+                            ],
+                            "pipe": [
+                                "ss_rec_cornet_8",
+                                "ss_rec_cornet_4",
+                                "ss_rec_cornet_2_2_3",
+                                "ss_rec_cornet_2",
+                                "ss_rec_cornet_1_3_5"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "Bombarde\n16",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_rec_bombarde16"
+                },
+                {
+                    "name": "Trompette harmonique\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_rec_trompette_harmonique8"
+                },
+                {
+                    "name": "Clarinette\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_rec_clarinette8"
+                },
+                {
+                    "name": "Basson-hautbois\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_rec_basson_hautbois8"
+                },
+                {
+                    "name": "Voix humaine\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_rec_voix_humaine8"
+                },
+                {
+                    "name": "Clairon harmonique\n4",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_rec_clairon_harmonique4"
+                }
+            ]
+        },
+        {
+            "name": "Pédale",
+            "mnemonic": "Péd.",
+            "link": [
+                "Grand-Orgue",
+                "Positif",
+                "Récit"
+            ],
+            "swell": false,
+            "tremulant": false,
+            "stops": [
+                {
+                    "name": "Principal-basse\n32",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_ped_principal_basse32"
+                },
+                {
+                    "name": "Contrebasse\n16",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_ped_contrebasse16"
+                },
+                {
+                    "name": "Soubasse\n16",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_ped_soubasse16"
+                },
+                {
+                    "name": "Flûte\n8",
+                    "type": "flute",
+                    "chiff": 0.1,
+                    "pipe": "ss_ped_flute8"
+                },
+                {
+                    "name": "Violoncelle\n8",
+                    "type": "string",
+                    "chiff": 0.1,
+                    "pipe": "ss_ped_violoncelle8"
+                },
+                {
+                    "name": "Octave\n4",
+                    "type": "principal",
+                    "chiff": 0.15,
+                    "pipe": "ss_ped_octave4"
+                },
+                {
+                    "name": "Bombarde\n32",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_ped_bombarde32"
+                },
+                {
+                    "name": "Bombarde\n16",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_ped_bombarde16"
+                },
+                {
+                    "name": "Trompette\n8",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_ped_trompette8"
+                },
+                {
+                    "name": "Clairon\n4",
+                    "type": "reed",
+                    "chiff": 0.0,
+                    "pipe": "ss_ped_clairon4"
+                }
+            ]
+        }
+    ],
+    "sequencer": {
+        "backward_key": 22,
+        "forward_key": 23
+    }
+}
