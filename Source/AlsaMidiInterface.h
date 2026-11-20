@@ -21,6 +21,7 @@
 
 #ifdef LINUX
 
+#include "IMidiInterface.h"
 #include "MemoryConstants.h"
 #include <alsa/asoundlib.h>
 #include <atomic>
@@ -29,34 +30,33 @@
 #include <thread>
 
 struct MidiData;
+struct pollfd;
 
-class AlsaMidiInterface {
-    //    General
-    static constexpr auto CONFIG_FILE = "./Resources/configs/audio.json";
-
-    //    Midi
+class AlsaMidiInterface final : public IMidiInterface {
     struct MidiThreadObjects {
         std::function<void(const MidiData &)> submitMidiEvent;
         std::atomic<bool>                     runningMidi{ false };
         snd_seq_t                            *sequencer{};
         snd_midi_event_t                     *decoder{};
         int                                   portID{};
-        int                                   npfd{};
-        std::unique_ptr<pollfd>               pfd{};
+        int                                   stopEventFd{ -1 };
     };
     alignas(CACHE_LINE_BYTES) MidiThreadObjects midiThreadObjects{};
-    std::thread midiThread;
+    std::thread             midiThread;
+    std::optional<uint32_t> currentClientIndex{ std::nullopt };
 
-    //    Midi
-    void              initMidi(const std::string &clientName);
-    void              beginPollMidi();
-    static void      *midiHandler(const MidiThreadObjects *midiThreadObjects);
-    void              endPollMidi();
-    [[nodiscard]] int getMidiClientId(const std::string &clientName) const;
+    static void                          *midiHandler(const MidiThreadObjects *midiThreadObjects);
+    [[nodiscard]] std::optional<uint32_t> getMidiClientId(const std::string &clientName) const;
 
   public:
     explicit AlsaMidiInterface(std::function<void(const MidiData &)> submitMidi);
-    ~AlsaMidiInterface();
+    ~AlsaMidiInterface() override;
+    std::vector<std::pair<uint32_t, std::string>> getClients() override;
+    bool                                          setClient(uint32_t clientIndex) override;
+    [[nodiscard]] std::optional<uint32_t>         getCurrentClientId() const override;
+    [[nodiscard]] bool                            getRunning() const override;
+    bool                                          beginPollMidi() override;
+    bool                                          endPollMidi() override;
 };
 
 #endif

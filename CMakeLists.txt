@@ -93,6 +93,12 @@ add_executable(aeolus_pi
         Source/aeolus/dsp/Convolver.h
         Source/aeolus/dsp/DelayLegacy.h
         Source/ObjectBuffer.h
+        Source/IMidiInterface.h
+        Source/MidiInterface.cpp
+        Source/MidiInterface.h
+        Source/AudioInterface.cpp
+        Source/AudioInterface.h
+        Source/IAudioInterface.h
 )
 
 find_package(AudioFile CONFIG REQUIRED)

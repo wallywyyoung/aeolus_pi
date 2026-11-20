@@ -23,40 +23,6 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 
-RtMidiInterface::RtMidiInterface(const std::function<void(const MidiData &)> &submitMidi)
-    : midiThreadObjects{ .submitMidiEvent = submitMidi } {
-    std::ifstream stream(CONFIG_FILE);
-    auto          config         = nlohmann::json::parse(stream);
-    const auto    midiClientName = static_cast<std::string>(config["midiClientName"]);
-    initMidi(midiClientName);
-    beginPollMidi();
-}
-
-RtMidiInterface::~RtMidiInterface() {
-    endPollMidi();
-    delete midiThreadObjects.midiIn;
-}
-
-void RtMidiInterface::initMidi(const std::string &clientName) {
-    try {
-        midiThreadObjects.midiIn = new RtMidiIn();
-    } catch (RtMidiError &error) {
-        throw std::runtime_error(error.getMessage());
-    }
-
-    const auto port = getMidiClientId(clientName);
-    if (!port.has_value()) {
-        throw std::runtime_error("RtMidiInterface::initMidi: No port matches the client name specified!");
-    }
-    midiThreadObjects.midiIn->openPort(port.value());
-    midiThreadObjects.midiIn->ignoreTypes(false, false, false);
-}
-
-void RtMidiInterface::beginPollMidi() {
-    midiThreadObjects.runningMidi = true;
-    midiThread                    = std::thread(&midiHandler, &midiThreadObjects);
-}
-
 void *RtMidiInterface::midiHandler(const MidiThreadObjects *m) {
     std::vector<unsigned char> message{ 0U };
     do {
@@ -78,13 +44,6 @@ void *RtMidiInterface::midiHandler(const MidiThreadObjects *m) {
     return nullptr;
 }
 
-void RtMidiInterface::endPollMidi() {
-    midiThreadObjects.runningMidi = false;
-    if (midiThread.joinable()) {
-        midiThread.join();
-    }
-}
-
 std::optional<uint32_t> RtMidiInterface::getMidiClientId(const std::string &clientName) const {
     const auto portCount = midiThreadObjects.midiIn->getPortCount();
     for (auto i = 0U; i < portCount; ++i) {
@@ -97,4 +56,67 @@ std::optional<uint32_t> RtMidiInterface::getMidiClientId(const std::string &clie
         }
     }
     return std::nullopt;
+}
+
+RtMidiInterface::RtMidiInterface(const std::function<void(const MidiData &)> &submitMidi) {
+    midiThreadObjects.submitMidiEvent = submitMidi;
+    try {
+        midiThreadObjects.midiIn = std::make_unique<RtMidiIn>();
+        midiThreadObjects.midiIn->ignoreTypes(false, false, false);
+    } catch (RtMidiError &error) {
+        throw std::runtime_error(error.getMessage());
+    }
+}
+RtMidiInterface::~RtMidiInterface() {
+    endPollMidi();
+}
+
+std::vector<std::pair<uint32_t, std::string>> RtMidiInterface::getClients() {
+    const auto                                    portCount = midiThreadObjects.midiIn->getPortCount();
+    std::vector<std::pair<uint32_t, std::string>> portNames{ portCount };
+    for (auto i = 0U; i < portCount; ++i) {
+        portNames[i] = { i, midiThreadObjects.midiIn->getPortName(i) };
+    }
+    return portNames;
+}
+
+bool RtMidiInterface::setClient(const uint32_t clientIndex) {
+    if (clientIndex >= midiThreadObjects.midiIn->getPortCount()) {
+        return false;
+    }
+    if (currentClientId.has_value()) {
+        midiThreadObjects.midiIn->closePort();
+        currentClientId = std::nullopt;
+    }
+    midiThreadObjects.midiIn->openPort(clientIndex);
+    currentClientId = clientIndex;
+    return true;
+}
+
+std::optional<uint32_t> RtMidiInterface::getCurrentClientId() const {
+    return currentClientId;
+}
+
+bool RtMidiInterface::getRunning() const {
+    return midiThreadObjects.runningMidi;
+}
+
+bool RtMidiInterface::beginPollMidi() {
+    if (!currentClientId.has_value() || midiThreadObjects.runningMidi) {
+        return false;
+    }
+    midiThreadObjects.runningMidi = true;
+    midiThread                    = std::thread(&midiHandler, &midiThreadObjects);
+    return true;
+}
+
+bool RtMidiInterface::endPollMidi() {
+    if (!getRunning()) {
+        return false;
+    }
+    midiThreadObjects.runningMidi = false;
+    if (midiThread.joinable()) {
+        midiThread.join();
+    }
+    return true;
 }

@@ -62,9 +62,7 @@ class MidiManager : public ObjectBuffer<MidiData> {
     }
 
     void ProcessMidiBuffer() {
-        std::vector<MidiData> midiBuffer{};
-        this->pop(midiBuffer);
-        for (const MidiData &event : midiBuffer) {
+        for (MidiData event{}; this->pop(event);) {
             ProcessMidiEvent(event);
         }
     }

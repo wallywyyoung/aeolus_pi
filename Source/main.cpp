@@ -17,45 +17,21 @@
 //
 // ----------------------------------------------------------------------------
 
+#include "AudioInterface.h"
 #include "EngineGlobal.h"
+#include "MidiInterface.h"
 #include "RestManager.h"
 #include <csignal>
 #include <filesystem>
-#include <functional>
-#ifdef LINUX
-#include "AlsaAudioInterface.h"
-#include "AlsaMidiInterface.h"
-#endif
-#ifdef MACOS
-#include "RtAudioInterface.h"
-#include "RtMidiInterface.h"
-#endif
-
-bool running = true;
-
-void signalHandler(const int signal) {
-    running = false;
-    exit(signal);
-}
 
 int main(int, char *[]) {
-    std::signal(SIGTERM, signalHandler);
-    std::signal(SIGINT, signalHandler);
 #ifdef AEOLUS_DATA_DIRECTORY
     if (std::error_code error; std::filesystem::is_directory(AEOLUS_DATA_DIRECTORY, error)) {
         std::filesystem::current_path(AEOLUS_DATA_DIRECTORY);
     }
 #endif
-    auto engineGlobal = new EngineGlobal();
-#ifdef LINUX
-    const auto midiInterface  = new AlsaMidiInterface([engineGlobal](const MidiData &midiData) { engineGlobal->pushMidi(midiData); });
-    const auto audioInterface = new AlsaAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]) { engineGlobal->process(out); });
-#elifdef MACOS
-    const auto midiInterface  = new RtMidiInterface([engineGlobal](const MidiData &midiData) { engineGlobal->pushMidi(midiData); });
-    const auto audioInterface = new RtAudioInterface([engineGlobal](float (&out)[BLOCK_SAMPLES]) { engineGlobal->process(out); });
-#endif
-    RestManager::runServer(engineGlobal->getOrgan());
-    delete audioInterface;
-    delete midiInterface;
-    delete engineGlobal;
+    const auto engineGlobal   = std::make_unique<EngineGlobal>();
+    const auto audioInterface = std::make_unique<AudioInterface>([engine = engineGlobal.get()](float (&out)[BLOCK_SAMPLES]) { engine->process(out); });
+    const auto midiInterface  = std::make_shared<MidiInterface>([engine = engineGlobal.get()](const MidiData &midiData) { engine->pushMidi(midiData); });
+    const auto restManager    = std::make_unique<RestManager>(engineGlobal->getOrgan(), midiInterface);
 }

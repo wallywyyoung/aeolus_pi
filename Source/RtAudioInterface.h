@@ -19,19 +19,19 @@
 
 #pragma once
 
+#include "IAudioInterface.h"
+#include "MemoryConstants.h"
 #include <RtAudio.h>
 #include <functional>
-#include "MemoryConstants.h"
 
-class RtAudioInterface final {
-public:
-    ~RtAudioInterface() = default;
+class RtAudioInterface final : public IAudioInterface {
+  public:
     explicit RtAudioInterface(const std::function<void(float (&out)[BLOCK_SAMPLES])> &processAudio);
+    ~RtAudioInterface() override = default;
 
-private:
+  private:
     std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio;
-    RtAudio* device;
-    static int audioHandler(void *outputBuffer, void *inputBuffer, unsigned int nFrames, double streamTime,
-                            RtAudioStreamStatus status, void *userData);
-    void endPlayback();
+    RtAudio                                         *device;
+    static int                                       audioHandler(void *outputBuffer, void *inputBuffer, unsigned int nFrames, double streamTime, RtAudioStreamStatus status, void *userData);
+    void                                             endPlayback();
 };

@@ -1,6 +1,21 @@
+// ----------------------------------------------------------------------------
 //
-// Created by Wally Young on 10/27/25.
+//  Copyright (C) 2026 Wally Young <wallywyyoung@users.noreply.github.com>
 //
+//  This program is free software; you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation; either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY; without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//  GNU General Public License for more details.
+//
+//  You should have received a copy of the GNU General Public License
+//  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+//
+// ----------------------------------------------------------------------------
 
 #include "RestManager.h"
 #include <filesystem>
@@ -8,32 +23,31 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
-
-void RestManager::runServer(std::shared_ptr<Organ> organ) {
+RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInterface> midi) {
     httplib::Server server;
 
     server.set_default_headers({
-        {"Access-Control-Allow-Origin", "*"},
-        {"Access-Control-Allow-Methods", "GET, POST, OPTIONS"},
-        {"Access-Control-Allow-Headers", "Content-Type"}
+        { "Access-Control-Allow-Origin",  "*"                  },
+        { "Access-Control-Allow-Methods", "GET, POST, OPTIONS" },
+        { "Access-Control-Allow-Headers", "Content-Type"       }
     });
 
     // Handle OPTIONS preflight requests
-    server.Options(".*", [](const httplib::Request &, httplib::Response& res) {
+    server.Options(".*", [](const httplib::Request &, httplib::Response &res) {
         res.status = 200;
     });
-    server.Get("/config", [](const httplib::Request &, httplib::Response& res) {
+    server.Get("/config", [](const httplib::Request &, httplib::Response &res) {
         const std::filesystem::path configFile = "./Resources/configs/default_organ.json";
-        std::ifstream stream(configFile);
-        auto config = std::string(std::istreambuf_iterator(stream), std::istreambuf_iterator<char>());
+        std::ifstream               stream(configFile);
+        auto                        config = std::string(std::istreambuf_iterator(stream), std::istreambuf_iterator<char>());
         res.set_content(config, "application/json");
     });
 
-    server.Post("/stop", [&](const httplib::Request & req, httplib::Response & res) {
-        auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<uint32_t>();
+    server.Post("/stop", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload    = nlohmann::json::parse(req.body);
+        auto id         = payload.at("id").get<uint32_t>();
         auto divisionID = payload.at("division_id").get<uint32_t>();
-        auto on = payload.at("on").get<bool>();
+        auto on         = payload.at("on").get<bool>();
         if (on) {
             organ->setDivisionStopOn(divisionID, id);
         } else {
@@ -42,11 +56,11 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
         res.set_content("Command processed successfully.", "text/plain");
     });
 
-    server.Post("/coupler", [&](const httplib::Request & req, httplib::Response & res) {
-        auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<uint32_t>();
+    server.Post("/coupler", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload    = nlohmann::json::parse(req.body);
+        auto id         = payload.at("id").get<uint32_t>();
         auto divisionID = payload.at("division_id").get<uint32_t>();
-        auto on = payload.at("on").get<bool>();
+        auto on         = payload.at("on").get<bool>();
         if (on) {
             organ->setDivisionCouplerOn(divisionID, id);
         } else {
@@ -55,10 +69,10 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
         res.set_content("Command processed successfully.", "text/plain");
     });
 
-    server.Post("/tremulant", [&](const httplib::Request & req, httplib::Response & res) {
-        auto payload = nlohmann::json::parse(req.body);
+    server.Post("/tremulant", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload    = nlohmann::json::parse(req.body);
         auto divisionID = payload.at("division_id").get<uint32_t>();
-        auto on = payload.at("on").get<bool>();
+        auto on         = payload.at("on").get<bool>();
         if (on) {
             organ->setDivisionTremulantOn(divisionID);
         } else {
@@ -67,41 +81,73 @@ void RestManager::runServer(std::shared_ptr<Organ> organ) {
         res.set_content("Command processed successfully.", "text/plain");
     });
 
-    server.Post("/swell", [&](const httplib::Request & req, httplib::Response & res) {
-        auto payload = nlohmann::json::parse(req.body);
+    server.Post("/swell", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload    = nlohmann::json::parse(req.body);
         auto divisionID = payload.at("division_id").get<uint32_t>();
-        auto value = payload.at("value").get<float>();
+        auto value      = payload.at("value").get<float>();
         organ->handleDivisionSwell(divisionID, value);
         res.set_content("Command processed successfully.", "text/plain");
     });
 
-    server.Post("/setDivisionPiston", [&](const httplib::Request & req, httplib::Response & res) {
-        auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<uint32_t>();
+    server.Post("/setDivisionPiston", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload    = nlohmann::json::parse(req.body);
+        auto id         = payload.at("id").get<uint32_t>();
         auto divisionID = payload.at("division_id").get<uint32_t>();
         organ->setDivisionPiston(divisionID, id);
         res.set_content("Command processed successfully.", "text/plain");
     });
 
-    server.Post("/recallDivisionPiston", [&](const httplib::Request & req, httplib::Response & res) {
-        auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<uint32_t>();
+    server.Post("/recallDivisionPiston", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload    = nlohmann::json::parse(req.body);
+        auto id         = payload.at("id").get<uint32_t>();
         auto divisionID = payload.at("division_id").get<uint32_t>();
         organ->recallDivisionPiston(divisionID, id);
         res.set_content("Command processed successfully.", "text/plain");
     });
 
-    server.Post("/setGlobalPiston", [&](const httplib::Request & req, httplib::Response & res) {
+    server.Post("/setGlobalPiston", [&](const httplib::Request &req, httplib::Response &res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<uint32_t>();
+        auto id      = payload.at("id").get<uint32_t>();
         organ->setGlobalPiston(id);
         res.set_content("Command processed successfully.", "text/plain");
     });
 
-    server.Post("/recallGlobalPiston", [&](const httplib::Request & req, httplib::Response & res) {
+    server.Post("/recallGlobalPiston", [&](const httplib::Request &req, httplib::Response &res) {
         auto payload = nlohmann::json::parse(req.body);
-        auto id = payload.at("id").get<uint32_t>();
+        auto id      = payload.at("id").get<uint32_t>();
         organ->recallGlobalPiston(id);
+        res.set_content("Command processed successfully.", "text/plain");
+    });
+
+    server.Get("/midi/clients", [midi](const httplib::Request &, httplib::Response &res) {
+        const nlohmann::json json = midi->getClients();
+        res.set_content(json.dump(), "application/json");
+    });
+
+    server.Post("/midi/client", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload = nlohmann::json::parse(req.body);
+        const auto id      = payload.at("id").get<uint32_t>();
+        midi->setClient(id);
+        res.set_content("Command processed successfully.", "text/plain");
+    });
+
+    server.Get("/midi/client", [midi](const httplib::Request &, httplib::Response &res) {
+        const nlohmann::json json = midi->getCurrentClientId();
+        res.set_content(json.dump(), "application/json");
+    });
+
+    server.Get("/midi/running", [midi](const httplib::Request &, httplib::Response &res) {
+        const nlohmann::json json = midi->getRunning();
+        res.set_content(json.dump(), "application/json");
+    });
+
+    server.Post("/midi/running", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload = nlohmann::json::parse(req.body);
+        if (payload.at("running").get<bool>()) {
+            midi->beginPollMidi();
+        } else {
+            midi->endPollMidi();
+        }
         res.set_content("Command processed successfully.", "text/plain");
     });
 

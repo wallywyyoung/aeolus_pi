@@ -21,6 +21,7 @@
 
 #ifdef LINUX
 
+#include "IAudioInterface.h"
 #include "MemoryConstants.h"
 #include <alsa/asoundlib.h>
 #include <atomic>
@@ -29,7 +30,7 @@
 
 struct MidiData;
 
-class AlsaAudioInterface {
+class AlsaAudioInterface final : public IAudioInterface {
     //    General
     enum SampleFormat {
         S24 = SND_PCM_FORMAT_S24_3LE,
@@ -53,7 +54,7 @@ class AlsaAudioInterface {
 
   public:
     explicit AlsaAudioInterface(std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio);
-    ~AlsaAudioInterface();
+    ~AlsaAudioInterface() override;
 };
 
 #endif

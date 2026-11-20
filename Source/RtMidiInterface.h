@@ -19,36 +19,36 @@
 
 #pragma once
 
+#include "IMidiInterface.h"
 #include "MemoryConstants.h"
 #include <atomic>
 #include <functional>
-#include <memory>
 #include <optional>
 #include <rtmidi/RtMidi.h>
 #include <thread>
 
 struct MidiData;
 
-class RtMidiInterface {
-    //    General
-    static constexpr auto CONFIG_FILE = "./Resources/configs/audio.json";
-    //    Midi
+class RtMidiInterface final : public IMidiInterface {
     struct MidiThreadObjects {
         std::function<void(const MidiData &)> submitMidiEvent;
         std::atomic<bool>                     runningMidi{ false };
-        RtMidiIn                             *midiIn;
+        std::unique_ptr<RtMidiIn>             midiIn;
     };
     alignas(CACHE_LINE_BYTES) MidiThreadObjects midiThreadObjects{};
-    std::thread midiThread;
+    std::thread             midiThread;
+    std::optional<uint32_t> currentClientId{ std::nullopt };
 
-    //    Midi
-    void                                  initMidi(const std::string &clientName);
-    void                                  beginPollMidi();
     static void                          *midiHandler(const MidiThreadObjects *midiThreadObjects);
-    void                                  endPollMidi();
     [[nodiscard]] std::optional<uint32_t> getMidiClientId(const std::string &clientName) const;
 
   public:
     explicit RtMidiInterface(const std::function<void(const MidiData &)> &submitMidi);
-    ~RtMidiInterface();
+    ~RtMidiInterface() override;
+    std::vector<std::pair<uint32_t, std::string>> getClients() override;
+    bool                                          setClient(uint32_t clientIndex) override;
+    [[nodiscard]] std::optional<uint32_t>         getCurrentClientId() const override;
+    [[nodiscard]] bool                            getRunning() const override;
+    bool                                          beginPollMidi() override;
+    bool                                          endPollMidi() override;
 };
