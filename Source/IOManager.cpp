@@ -75,12 +75,10 @@ std::vector<AddSynth> IOManager::loadPipes() {
         }
         auto extension = entry.path().extension().string();
         auto synth     = AddSynth();
-        if (extension == ".ae0") {
-            addsynthFromBinary(entry, synth);
-        } else if (extension == ".json") {
+        if (extension == ".json") {
             addsynthFromJson(entry, synth);
         } else {
-            std::cout << "Skipping AddSynth file " << entry.path() << std::endl;
+            std::cout << "Skipping non json file: " << entry.path() << std::endl;
             continue;
         }
         synths.push_back(synth);
@@ -95,38 +93,21 @@ void IOManager::HN_func_fromJson(HN_func &hnFunc, nlohmann::json &v) {
     }
 }
 
-void IOManager::HN_func_fromStream(HN_func &hnFunc, std::istream &stream, const uint32_t nHarm) {
-    const auto m = std::min(hnFunc._h.size(), static_cast<size_t>(nHarm));
-    for (size_t i = 0U; i < m; ++i) {
-        N_func_fromStream(hnFunc._h[i], stream);
-    }
-}
-
 void IOManager::N_func_fromJson(N_func &nFunc, const nlohmann::json &v) {
     nFunc._b = v["mask"];
-    if (const auto &varr = v["values"]; varr.is_array()) {
-        if (varr.size() >= nFunc._v.size()) {
+    if (const auto &value = v["values"]; value.is_array()) {
+        if (value.size() >= nFunc._v.size()) {
             for (size_t i = 0U; i < nFunc._v.size(); ++i) {
-                nFunc._v[i] = varr[i];
+                nFunc._v[i] = value[i];
             }
         }
     }
 }
 
-void IOManager::N_func_fromStream(N_func &nFunc, std::istream &stream) {
-    stream.read(reinterpret_cast<char *>(&nFunc._b), sizeof(nFunc._b));
-    for (auto &v : nFunc._v) {
-        stream.read(reinterpret_cast<char *>(&v), sizeof(float));
-    }
-}
-
 void IOManager::addsynthFromJson(const std::filesystem::directory_entry &entry, AddSynth &addsynth) {
     std::ifstream stream(entry.path(), std::ios::in);
-    auto          v = nlohmann::json::parse(stream);
-
-    // TODO: Fix this hack.
-    const auto tempPath = entry.path().filename().stem().string();
-    addsynth.fileName   = tempPath.substr(0, tempPath.length() - 4);
+    auto          v   = nlohmann::json::parse(stream);
+    addsynth.fileName = entry.path().filename().stem().string();
 
     const uint32_t version = v["version"];
 
@@ -161,73 +142,4 @@ void IOManager::addsynthFromJson(const std::filesystem::directory_entry &entry, 
     HN_func_fromJson(addsynth.harmonicRandomisationDb, v["h_ran"]);
     HN_func_fromJson(addsynth.harmonicAttackSeconds, v["h_att"]);
     HN_func_fromJson(addsynth.harmonicAttackProfile, v["h_atp"]);
-}
-
-void IOManager::addsynthFromBinary(const std::filesystem::directory_entry &entry, AddSynth &addsynth) {
-    std::ifstream stream(entry.path(), std::ios::in | std::ios::binary);
-    addsynth.fileName = entry.path().filename().stem();
-    char header[AddSynth::HEADER_LENGTH]{};
-
-    stream.read(header, AddSynth::HEADER_LENGTH);
-
-    if (strncmp(header, "AEOLUS", 6) != 0)
-        throw std::runtime_error("Invalid header signature");
-
-    const auto version = static_cast<uint8_t>(header[7]);
-    auto       nHarm   = static_cast<uint8_t>(header[26]);
-
-    if (nHarm == 0) {
-        nHarm = deprecated::N_HARM;
-    }
-
-    addsynth.noteMinimum = static_cast<uint8_t>(header[28]);
-    addsynth.noteMaximum = static_cast<uint8_t>(header[29]);
-
-    if (addsynth.noteMaximum == deprecated::NOTE_MAX)
-        addsynth.noteMaximum = AddSynth::NOTE_MAXIMUM;
-
-    addsynth.frequencyNumerator   = static_cast<uint8_t>(header[30]);
-    addsynth.frequencyDenominator = static_cast<uint8_t>(header[31]);
-
-    char ch;
-    while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
-        addsynth.stopName += ch;
-    }
-    while (stream.get(ch) && ch == '\0') {
-    }
-    addsynth.copyright += ch;
-    while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
-        addsynth.copyright += ch;
-    }
-    while (stream.get(ch) && ch == '\0') {
-    }
-    addsynth.mnemonic += ch;
-    while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
-        addsynth.mnemonic += ch;
-    }
-    while (stream.get(ch) && ch == '\0') {
-    }
-    addsynth.comments += ch;
-    while (stream.get(ch) && ch != '\0') { // Read character by character until null or EOF
-        addsynth.comments += ch;
-    }
-
-    stream.seekg(AddSynth::DATA_OFFSET, std::ios::beg);
-
-    N_func_fromStream(addsynth.noteVolumeDb, stream);
-    N_func_fromStream(addsynth.noteFrequencyOffsetHz, stream);
-    N_func_fromStream(addsynth.noteFrequencyRandomisationHz, stream);
-
-    if (version >= AddSynth::DEFAULT_VERSION) {
-        N_func_fromStream(addsynth.noteInstability, stream);
-        N_func_fromStream(addsynth.noteAttackSeconds, stream);
-        N_func_fromStream(addsynth.noteAttackDetuneCents, stream);
-        N_func_fromStream(addsynth.noteDecaySeconds, stream);
-        N_func_fromStream(addsynth.noteDecayDetuneCents, stream);
-    }
-
-    HN_func_fromStream(addsynth.harmonicLevelDb, stream, nHarm);
-    HN_func_fromStream(addsynth.harmonicRandomisationDb, stream, nHarm);
-    HN_func_fromStream(addsynth.harmonicAttackSeconds, stream, nHarm);
-    HN_func_fromStream(addsynth.harmonicAttackProfile, stream, nHarm);
 }
