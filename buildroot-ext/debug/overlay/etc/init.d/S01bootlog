@@ -1,5 +1,6 @@
 #!/bin/sh
 
+[ "$1" = start ] || exit 0
 mount /dev/mmcblk0p1 /boot 2>/dev/null || true
 exec > /boot/boot.log 2>&1
 set -x
@@ -10,3 +11,8 @@ echo "=== ip addr ==="
 ip addr
 echo "=== wpa_supplicant status ==="
 wpa_cli status
+sync
+
+if [ -f /boot/debug.sh ]; then
+    (sh /boot/debug.sh; sync) < /dev/null >> /boot/boot.log 2>&1 &
+fi

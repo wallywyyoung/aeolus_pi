@@ -1,0 +1,17 @@
+#!/bin/sh
+PIDFILE=/var/run/gdbserver-organ.pid
+echo $$ > "$PIDFILE"
+trap '' HUP PIPE
+killall -q gdbserver
+/etc/init.d/S21organ stop >/dev/null
+i=0
+while pidof aeolus_pi >/dev/null && [ $i -lt 30 ]; do
+    usleep 10000
+    i=$((i + 1))
+done
+(trap - HUP PIPE; exec /usr/bin/gdbserver --once "$@")
+read -r OWNER < "$PIDFILE" 2>/dev/null
+if [ "$OWNER" = "$$" ]; then
+    rm -f "$PIDFILE"
+    /etc/init.d/S21organ start >/dev/null 2>&1
+fi
