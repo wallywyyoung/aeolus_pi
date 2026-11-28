@@ -18,41 +18,35 @@
 //  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 // ---------------------------------------------------------------------------
-
 #pragma once
 
-#include <array>
-#include <cstdint>
+#include "aeolus/RankCurve.h"
+#include <cassert>
 
 /**
- * @brief Interpolated per-note look-up table.
+ * @brief Interpolated per-note look-up table for harmonics.
  *
- * This class stores a float parameter across the
- * N_NOTES points. Notes in between get interpolated linearly.
+ * This class keeps a RankCurve for each of HARMONICS_COUNT harmonics.
  */
-
-class N_func final {
+class HarmonicRankCurves final {
   public:
-    /// Number of notes used in parameters look-up table.
-    constexpr static uint32_t N_NOTES = 11U;
+    constexpr static uint32_t HARMONICS_COUNT = 128U;
 
-    explicit N_func(float v);
-    N_func() = default;
+    HarmonicRankCurves() = delete;
+    explicit HarmonicRankCurves(float value);
 
-    void                setValue(uint32_t idx, float v); // setv(i, v)
-    void                clearValue(uint32_t idx);        // clrv(i)
-    [[nodiscard]] float getValue(uint32_t idx) const;    // vs(i)
-    [[nodiscard]] bool  isSet(uint32_t idx) const;       // st(i)
+    void setValue(uint32_t index, float value);
+    void clearValue(uint32_t index);
 
-    /// Returns interpolated value for a note number (starting from 0).
-    float operator[](uint32_t note) const; // vi(n)
+    RankCurve &operator[](const uint32_t harmonic) {
+        assert(harmonic < harmonicCurves.size());
+        return harmonicCurves[harmonic];
+    }
+    const RankCurve &operator[](const uint32_t harmonic) const {
+        assert(harmonic < harmonicCurves.size());
+        return harmonicCurves[harmonic];
+    }
 
   private:
-    /// Gap between the N_NOTES notes within the look-up tables.
-    constexpr static uint32_t NOTES_GAP = 6U;
-
-    uint32_t                   _b{ 16U };
-    std::array<float, N_NOTES> _v{};
-
-    friend class IOManager;
+    std::array<RankCurve, HARMONICS_COUNT> harmonicCurves{};
 };

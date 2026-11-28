@@ -50,5 +50,4 @@ class IR : public AudioBuffer {
 
 struct IRs {
     std::vector<IR> irs{};
-    uint32_t        longestIRFrames{};
 };

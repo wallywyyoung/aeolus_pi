@@ -50,12 +50,12 @@ add_executable(aeolus_pi
         Source/aeolus/Division.h
         Source/aeolus/DivisionFactory.cpp
         Source/aeolus/DivisionFactory.h
-        Source/aeolus/HN_func.cpp
-        Source/aeolus/HN_func.h
+        Source/aeolus/HarmonicRankCurves.cpp
+        Source/aeolus/HarmonicRankCurves.h
         Source/aeolus/Model.cpp
         Source/aeolus/Model.h
-        Source/aeolus/N_func.cpp
-        Source/aeolus/N_func.h
+        Source/aeolus/RankCurve.cpp
+        Source/aeolus/RankCurve.h
         Source/aeolus/Organ.cpp
         Source/aeolus/StaticPipe.cpp
         Source/aeolus/StaticPipe.h

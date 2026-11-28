@@ -21,7 +21,7 @@
 
 #pragma once
 
-#include "aeolus/HN_func.h"
+#include "aeolus/HarmonicRankCurves.h"
 
 #include <string>
 
@@ -118,18 +118,18 @@ class AddSynth final {
     uint32_t frequencyNumerator{ 1U };
     uint32_t frequencyDenominator{ 1U };
 
-    N_func  noteVolumeDb{ -20.0f };
-    N_func  noteFrequencyOffsetHz{ 0.0f };
-    N_func  noteFrequencyRandomisationHz{ 0.0f };
-    N_func  noteInstability{ 0.0f };         ///< Note instability
-    N_func  noteAttackSeconds{ 0.01f };      ///< Attack time.
-    N_func  noteAttackDetuneCents{ 0.0f };   ///< Attack detune.
-    N_func  noteDecaySeconds{ 0.01f };       ///< Release time.
-    N_func  noteDecayDetuneCents{ 0.0f };    ///< Release detune.
-    HN_func harmonicLevelDb{ -100.0f };      ///< Harmonic level
-    HN_func harmonicRandomisationDb{ 0.0f }; ///< Harmonic level randomisation.
-    HN_func harmonicAttackSeconds{ 0.05f };  ///< Harmonic attack time
-    HN_func harmonicAttackProfile{ 0.0f };   ///< Harmonic attack profile.
+    RankCurve  noteVolumeDb{ -20.0f };
+    RankCurve  noteFrequencyOffsetHz{ 0.0f };
+    RankCurve  noteFrequencyRandomisationHz{ 0.0f };
+    RankCurve  noteInstability{ 0.0f };         ///< Note instability
+    RankCurve  noteAttackSeconds{ 0.01f };      ///< Attack time.
+    RankCurve  noteAttackDetuneCents{ 0.0f };   ///< Attack detune.
+    RankCurve  noteDecaySeconds{ 0.01f };       ///< Release time.
+    RankCurve  noteDecayDetuneCents{ 0.0f };    ///< Release detune.
+    HarmonicRankCurves harmonicLevelDb{ -100.0f };      ///< Harmonic level
+    HarmonicRankCurves harmonicRandomisationDb{ 0.0f }; ///< Harmonic level randomisation.
+    HarmonicRankCurves harmonicAttackSeconds{ 0.05f };  ///< Harmonic attack time
+    HarmonicRankCurves harmonicAttackProfile{ 0.0f };   ///< Harmonic attack profile.
 
     friend class IOManager;
 };

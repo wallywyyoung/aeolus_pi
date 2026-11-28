@@ -27,7 +27,7 @@
 #include <thread>
 
 EngineGlobal::EngineGlobal() {
-    irs = IOManager::loadIRs();
+    irs = IOManager::loadStereoIRs();
     for (auto i = 0U; i <  model.getStopsCount(); ++i) {
         // TODO: Fix this mapping in JSON.
         rankWavesByName.emplace(model[i].getFileName(), std::make_shared<RankWave>(model[i], *scale));

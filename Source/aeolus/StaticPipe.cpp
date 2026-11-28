@@ -46,7 +46,7 @@ void StaticPipe::generateWavetable() {
 
     float attackSeconds = model->getNoteAttackSeconds(note);
 
-    for (auto harmonic = 0U; harmonic < HN_func::N_HARM; ++harmonic) {
+    for (auto harmonic = 0U; harmonic < HarmonicRankCurves::HARMONICS_COUNT; ++harmonic) {
         if (const auto harmonicAttack = model->getHarmonicAttackSeconds(harmonic, note); harmonicAttack > attackSeconds) {
             attackSeconds = harmonicAttack;
         }
@@ -68,7 +68,7 @@ void StaticPipe::generateWavetable() {
 
     // Find the highest significant harmonic frequency in Hz to determine anti-aliasing
     float highestHarmonicFreqHz = 0.0f;
-    for (auto harmonic = 0U; harmonic < HN_func::N_HARM; ++harmonic) {
+    for (auto harmonic = 0U; harmonic < HarmonicRankCurves::HARMONICS_COUNT; ++harmonic) {
         const float harmonicFreqHz = static_cast<float>(harmonic + 1) * targetFrequencyHz;
         if (harmonicFreqHz > SAMPLE_RATE_F * 0.45f) { // Stop before Nyquist with margin
             break;
@@ -137,7 +137,7 @@ void StaticPipe::generateWavetable() {
 
     const float baseNoteAmplitude = exp2ap(DECIBEL_TO_LINEAR_APPROX * model->getNoteVolumeDb(note));
 
-    for (auto harmonic = 0U; harmonic < HN_func::N_HARM; ++harmonic) {
+    for (auto harmonic = 0U; harmonic < HarmonicRankCurves::HARMONICS_COUNT; ++harmonic) {
         // Strict anti-aliasing: skip harmonics that would alias
         if (const float harmonicFreqHz = static_cast<float>(harmonic + 1) * targetFrequencyHz;
             harmonicFreqHz > SAMPLE_RATE_F * 0.45f) {
