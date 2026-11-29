@@ -36,6 +36,7 @@ RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInter
     server.Options(".*", [](const httplib::Request &, httplib::Response &res) {
         res.status = 200;
     });
+
     server.Get("/config", [](const httplib::Request &, httplib::Response &res) {
         const std::filesystem::path configFile = "./Resources/configs/default_organ.json";
         std::ifstream               stream(configFile);
