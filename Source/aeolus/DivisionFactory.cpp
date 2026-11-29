@@ -21,27 +21,33 @@
 #include "aeolus/DivisionFactory.h"
 #include "aeolus/Organ.h"
 #include "aeolus/StopFactory.h"
-#include <filesystem>
+#include <format>
 #include <fstream>
+#include <stdexcept>
 
 void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divisions, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName, std::shared_ptr<VoicePool<>> voicePool) {
-    const std::filesystem::path configFile = "./Resources/configs/default_organ.json";
-    if (!exists(configFile)) {
-        return;
+    static constexpr std::string_view CONFIG_FILE = "./Resources/configs/default_organ.json";
+
+    std::ifstream stream(CONFIG_FILE.data());
+    if (!stream) {
+        throw std::runtime_error(std::format("Could not open config file: {}", CONFIG_FILE));
     }
-    std::ifstream stream(configFile);
-    auto          json = nlohmann::json::parse(stream);
-    if (!json["divisions"].is_array()) {
-        return;
+    try {
+        auto json = nlohmann::json::parse(stream);
+        if (!json.at("divisions").is_array()) {
+            throw std::runtime_error("No divisions array found!");
+        }
+        divisions.reserve(json.at("divisions").size());
+        for (const auto &divisionDef : json.at("divisions")) {
+            auto division       = initFromJson(divisionDef, getStopByName);
+            division->voicePool = voicePool;
+            divisions.push_back(std::move(division));
+        }
+    } catch (const std::exception &e) {
+        throw std::runtime_error(std::format("{}: {}", CONFIG_FILE, e.what()));
     }
-    divisions.reserve(json.count("divisions"));
-    for (auto divisionDef : json["divisions"]) {
-        auto division       = initFromJson(divisionDef, getStopByName);
-        division->voicePool = voicePool;
-        divisions.push_back(std::move(division));
-    }
-    for (auto &division : divisions) {
-        for (auto &divisionName : division->linkedDivisionNames) {
+    for (const auto &division : divisions) {
+        for (const auto &divisionName : division->linkedDivisionNames) {
             auto it = std::ranges::find_if(divisions, [&](const std::shared_ptr<Division> &d) { return d->name == divisionName; });
             if (it != divisions.end()) {
                 auto coupler = std::make_shared<Division::Coupler>(*it, false);
@@ -52,23 +58,23 @@ void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divis
     }
 }
 
-std::shared_ptr<Division> DivisionFactory::initFromJson(nlohmann::json &json, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName) {
+std::shared_ptr<Division> DivisionFactory::initFromJson(const nlohmann::json &json, const std::function<std::shared_ptr<RankWave>(const std::string &)> &getStopByName) {
     auto division = std::make_shared<Division>();
 
-    division->name     = json["name"];
-    division->mnemonic = json["mnemonic"];
+    division->name     = json.at("name");
+    division->mnemonic = json.at("mnemonic");
 
     if (json.contains("link")) {
-        division->linkedDivisionNames.reserve(json.count("link"));
-        if (const auto link = json["link"]; link.is_array()) {
+        if (const auto &link = json.at("link"); link.is_array()) {
+            division->linkedDivisionNames.reserve(link.size());
             for (const auto &item : link)
                 division->linkedDivisionNames.push_back(item);
         }
     }
 
-    division->hasSwell     = json.contains("swell") && json["swell"];
-    division->hasTremulant = json.contains("tremulant") && json["tremulant"];
-    division->tremulantLevel.setRange(0.0f, division->hasTremulant ? static_cast<float>(json["tremulant_level"]) : 0.0f);
+    division->hasSwell     = json.contains("swell") && json.at("swell");
+    division->hasTremulant = json.contains("tremulant") && json.at("tremulant");
+    division->tremulantLevel.setRange(0.0F, division->hasTremulant ? static_cast<float>(json.at("tremulant_level")) : 0.0f);
 
     StopFactory::initFromJson(json, division->stops, getStopByName);
 

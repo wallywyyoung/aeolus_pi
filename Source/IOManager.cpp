@@ -31,25 +31,28 @@
 #include <stdexcept>
 #include <utility>
 
+inline static constexpr std::string_view JSON_EXTENSION = ".json";
+
 IRs IOManager::loadStereoIRs() {
-    constexpr auto CONFIG_PATH    = "./Resources/irs/irs.json";
-    constexpr auto SAMPLE_RATE_US = static_cast<uint32_t>(SAMPLE_RATE);
-    constexpr auto IR_CHANNELS    = std::to_underlying(Stereo);
-    std::ifstream  stream(CONFIG_PATH);
+    static constexpr std::string_view IR_PATH        = "./Resources/irs/";
+    static constexpr std::string_view IR_CONFIG_PATH = "./Resources/irs/irs.json";
+    static constexpr uint32_t         IR_CHANNELS    = Channels::Stereo;
+
+    std::ifstream stream(IR_CONFIG_PATH.data());
     if (!stream) {
-        throw std::runtime_error(std::format("Failed to open {}", CONFIG_PATH));
+        throw std::runtime_error(std::format("Failed to open {}", IR_CONFIG_PATH));
     }
     const auto jsonIRs = nlohmann::json::parse(stream).at("irs");
     IRs        irs{};
     irs.irs.reserve(jsonIRs.size());
     for (const auto &jsonIr : jsonIRs) {
-        const auto       path = std::format("./Resources/irs/{}/{}", SAMPLE_RATE_US, jsonIr.at("fileName").get<std::string>());
+        const auto       path = std::format("{}{}/{}", IR_PATH, SAMPLE_RATE, jsonIr.at("fileName").get<std::string>());
         AudioFile<float> audioFile;
         if (!audioFile.load(path)) {
             throw std::runtime_error(std::format("Failed to load {}", path));
         }
-        if (audioFile.getNumChannels() != IR_CHANNELS || audioFile.getSampleRate() != SAMPLE_RATE_US) {
-            throw std::runtime_error(std::format("Invalid audio file format for {}: {} channels, {} needed; {} Hz, {} needed", path, audioFile.getNumChannels(), IR_CHANNELS, audioFile.getSampleRate(), SAMPLE_RATE_US));
+        if (audioFile.getNumChannels() != IR_CHANNELS || audioFile.getSampleRate() != SAMPLE_RATE) {
+            throw std::runtime_error(std::format("Invalid audio file format for {}: {} channels, {} needed; {} Hz, {} needed", path, audioFile.getNumChannels(), IR_CHANNELS, audioFile.getSampleRate(), SAMPLE_RATE));
         }
         auto &ir = irs.irs.emplace_back(jsonIr.at("name").get<std::string>(), audioFile);
         ir.applyGain(jsonIr.at("gain").get<float>());
@@ -58,14 +61,16 @@ IRs IOManager::loadStereoIRs() {
 }
 
 std::vector<AddSynth> IOManager::loadPipes() {
+    static constexpr std::string_view STOPS_PATH = "./Resources/stops/";
+
     std::vector<AddSynth> synths;
-    for (const auto &entry : std::filesystem::directory_iterator("./Resources/stops/")) {
+    for (const auto &entry : std::filesystem::directory_iterator(STOPS_PATH)) {
         if (!std::filesystem::is_regular_file(entry)) {
             continue;
         }
         auto extension = entry.path().extension().string();
         auto synth     = AddSynth();
-        if (extension == ".json") {
+        if (extension == JSON_EXTENSION) {
             try {
                 addSynthFromJson(entry, synth);
             } catch (const std::exception &e) {
@@ -101,40 +106,40 @@ void IOManager::rankCurveFromJson(RankCurve &curve, const nlohmann::json &v) {
 
 void IOManager::addSynthFromJson(const std::filesystem::directory_entry &entry, AddSynth &addSynth) {
     std::ifstream stream(entry.path(), std::ios::in);
-    auto          v   = nlohmann::json::parse(stream);
-    addSynth.fileName = entry.path().filename().stem().string();
+    auto          addSynthJson = nlohmann::json::parse(stream);
+    addSynth.fileName          = entry.path().filename().stem().string();
 
-    const uint32_t version = v.at("version");
+    const uint32_t version = addSynthJson.at("version");
 
-    addSynth.noteMinimum = v.at("note_min");
-    addSynth.noteMaximum = v.at("note_max");
+    addSynth.noteMinimum = addSynthJson.at("note_min");
+    addSynth.noteMaximum = addSynthJson.at("note_max");
 
     if (addSynth.noteMaximum == deprecated::NOTE_MAX) {
         addSynth.noteMaximum = AddSynth::NOTE_MAXIMUM;
     }
 
-    addSynth.frequencyNumerator   = v.at("fn");
-    addSynth.frequencyDenominator = v.at("fd");
+    addSynth.frequencyNumerator   = addSynthJson.at("fn");
+    addSynth.frequencyDenominator = addSynthJson.at("fd");
 
-    addSynth.stopName  = v.at("name");
-    addSynth.copyright = v.at("copyright");
-    addSynth.mnemonic  = v.at("mnemonic");
-    addSynth.comments  = v.at("comments");
+    addSynth.stopName  = addSynthJson.at("name");
+    addSynth.copyright = addSynthJson.at("copyright");
+    addSynth.mnemonic  = addSynthJson.at("mnemonic");
+    addSynth.comments  = addSynthJson.at("comments");
 
-    rankCurveFromJson(addSynth.noteVolumeDb, v.at("n_vol"));
-    rankCurveFromJson(addSynth.noteFrequencyOffsetHz, v.at("n_off"));
-    rankCurveFromJson(addSynth.noteFrequencyRandomisationHz, v.at("n_ran"));
+    rankCurveFromJson(addSynth.noteVolumeDb, addSynthJson.at("n_vol"));
+    rankCurveFromJson(addSynth.noteFrequencyOffsetHz, addSynthJson.at("n_off"));
+    rankCurveFromJson(addSynth.noteFrequencyRandomisationHz, addSynthJson.at("n_ran"));
 
     if (version >= AddSynth::DEFAULT_VERSION) {
-        rankCurveFromJson(addSynth.noteInstability, v.at("n_ins"));
-        rankCurveFromJson(addSynth.noteAttackSeconds, v.at("n_att"));
-        rankCurveFromJson(addSynth.noteAttackDetuneCents, v.at("n_atd"));
-        rankCurveFromJson(addSynth.noteDecaySeconds, v.at("n_dct"));
-        rankCurveFromJson(addSynth.noteDecayDetuneCents, v.at("n_dcd"));
+        rankCurveFromJson(addSynth.noteInstability, addSynthJson.at("n_ins"));
+        rankCurveFromJson(addSynth.noteAttackSeconds, addSynthJson.at("n_att"));
+        rankCurveFromJson(addSynth.noteAttackDetuneCents, addSynthJson.at("n_atd"));
+        rankCurveFromJson(addSynth.noteDecaySeconds, addSynthJson.at("n_dct"));
+        rankCurveFromJson(addSynth.noteDecayDetuneCents, addSynthJson.at("n_dcd"));
     }
 
-    harmonicRankCurveFromJson(addSynth.harmonicLevelDb, v.at("h_lev"));
-    harmonicRankCurveFromJson(addSynth.harmonicRandomisationDb, v.at("h_ran"));
-    harmonicRankCurveFromJson(addSynth.harmonicAttackSeconds, v.at("h_att"));
-    harmonicRankCurveFromJson(addSynth.harmonicAttackProfile, v.at("h_atp"));
+    harmonicRankCurveFromJson(addSynth.harmonicLevelDb, addSynthJson.at("h_lev"));
+    harmonicRankCurveFromJson(addSynth.harmonicRandomisationDb, addSynthJson.at("h_ran"));
+    harmonicRankCurveFromJson(addSynth.harmonicAttackSeconds, addSynthJson.at("h_att"));
+    harmonicRankCurveFromJson(addSynth.harmonicAttackProfile, addSynthJson.at("h_atp"));
 }

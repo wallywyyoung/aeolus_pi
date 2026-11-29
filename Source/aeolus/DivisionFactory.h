@@ -31,5 +31,5 @@ class DivisionFactory {
 public:
     static void initFromJson(std::vector<std::shared_ptr<Division>> &divisions, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName, std::shared_ptr<VoicePool<>> voicePool);
 private:
-    static std::shared_ptr<Division> initFromJson(nlohmann::json &json, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName);
+    static std::shared_ptr<Division> initFromJson(const nlohmann::json &json, const std::function<std::shared_ptr<RankWave>(const std::string &)> &getStopByName);
 };

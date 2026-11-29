@@ -29,12 +29,10 @@
 
 class StopFactory {
     static std::vector<std::shared_ptr<RankWave>>
-    getRankWavesFromPipeVar(const nlohmann::json &json,
-                            std::function<std::shared_ptr<RankWave>(const std::string &)> stopByName);
+    getRankWavesFromPipeVar(const nlohmann::json &json, const std::function<std::shared_ptr<RankWave>(const std::string &)> &stopByName);
     static Stop::Type getTypeFromString(const std::string& n);
     static void addZone(Stop &stop, const std::vector<std::shared_ptr<RankWave>> &rw);
-    static void initFromJson(const nlohmann::json &json, Stop &stop,
-                             std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName);
+    static void initFromJson(const nlohmann::json &stopJson, Stop &stop, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName);
 
 public:
     static void initFromJson(const nlohmann::json &json, std::vector<Stop> &stops,
