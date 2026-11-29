@@ -20,6 +20,8 @@
 #ifdef LINUX
 
 #include "AlsaAudioInterface.h"
+
+#include "RealtimeHelpers.h"
 #include "aeolus/utilities/SimdUtilities.h"
 #include <algorithm>
 #include <alsa/asoundlib.h>
@@ -28,8 +30,7 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <optional>
-
-using namespace std::literals::chrono_literals;
+#include <sys/mman.h>
 
 namespace {
 struct MixerControl {
@@ -69,6 +70,9 @@ AlsaAudioInterface::AlsaAudioInterface(std::function<void(float (&out)[BLOCK_SAM
     mixerDeviceName                  = config.at("mixerDeviceName").get<std::string>();
     mixerDeviceElement               = config.at("mixerDeviceId").get<std::string>();
     initAudio(playbackDeviceName);
+    if (mlockall(MCL_CURRENT | MCL_FUTURE | MCL_ONFAULT) != 0) {
+        throw std::runtime_error("mlockall failed: page faults may interrupt");
+    }
     beginPlayback();
 }
 
@@ -175,11 +179,17 @@ void AlsaAudioInterface::initAudio(const std::string &deviceName) {
 }
 
 void AlsaAudioInterface::beginPlayback() {
-    audioThreadObjects.runningAudio = true;
-    audioThread                     = std::thread(&audioHandler, &audioThreadObjects);
+    constexpr auto AUDIO_THREAD_PRIORITY = 80;
+    audioThreadObjects.runningAudio      = true;
+    audioThread                          = std::thread(&audioHandler, &audioThreadObjects);
+    if (const auto realtime = makeRealtime(audioThread.native_handle(), "aeolus-audio", AUDIO_THREAD_PRIORITY, true); !realtime) {
+        endPlayback();
+        throw std::runtime_error(realtime.error());
+    }
 }
 
 void AlsaAudioInterface::audioHandler(const AudioThreadObjects *a) {
+    constexpr auto AUDIO_WAIT_TIMEOUT_MILLISECONDS = 100;
     SimdUtilities::enableFlushToZero();
     snd_pcm_sframes_t                        available, written;
     alignas(CACHE_LINE_BYTES) static float   fBuffer[BLOCK_SAMPLES];
@@ -192,7 +202,7 @@ void AlsaAudioInterface::audioHandler(const AudioThreadObjects *a) {
             continue;
         }
         if (available < BLOCK_FRAMES) {
-            std::this_thread::sleep_for(100us);
+            snd_pcm_wait(a->playback, AUDIO_WAIT_TIMEOUT_MILLISECONDS);
             continue;
         }
 

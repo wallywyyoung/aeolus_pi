@@ -99,6 +99,7 @@ add_executable(aeolus_pi
         Source/AudioInterface.cpp
         Source/AudioInterface.h
         Source/IAudioInterface.h
+        Source/RealtimeHelpers.h
 )
 
 find_package(AudioFile CONFIG REQUIRED)

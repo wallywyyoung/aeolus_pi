@@ -21,10 +21,13 @@
 
 #include "AlsaMidiInterface.h"
 #include "MidiData.h"
+#include "RealtimeHelpers.h"
+
 #include <array>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <pthread.h>
 #include <span>
 #include <sys/eventfd.h>
 #include <sys/poll.h>
@@ -101,11 +104,16 @@ bool AlsaMidiInterface::getRunning() const {
 }
 
 bool AlsaMidiInterface::beginPollMidi() {
+    constexpr auto MIDI_THREAD_PRIORITY = 70;
     if (!currentClientIndex.has_value() || midiThreadObjects.runningMidi) {
         return false;
     }
     midiThreadObjects.runningMidi = true;
     midiThread                    = std::thread(&midiHandler, &midiThreadObjects);
+    if (const auto realtime = makeRealtime(midiThread.native_handle(), "aeolus-midi", MIDI_THREAD_PRIORITY, false); !realtime) {
+        endPollMidi();
+        throw std::runtime_error(realtime.error());
+    }
     return true;
 }
 
