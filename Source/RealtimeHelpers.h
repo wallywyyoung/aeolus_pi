@@ -1,5 +1,7 @@
 #pragma once
 
+#ifdef LINUX
+
 #include <expected>
 #include <format>
 #include <fstream>
@@ -26,3 +28,5 @@ inline std::expected<void, std::string> makeRealtime(const pthread_t thread, con
     }
     return {};
 }
+
+#endif
