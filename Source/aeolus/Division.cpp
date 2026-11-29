@@ -20,6 +20,7 @@
 
 #include "aeolus/Division.h"
 #include "EngineGlobal.h"
+#include <cassert>
 
 Division::Division(const std::string &name)
     : name{ name },
@@ -135,6 +136,7 @@ void Division::recallPiston(const uint32_t piston) {
 }
 
 void Division::recallPiston(const DivisionPiston &piston) {
+    assert(piston.stops.size() == stops.size());
     for (auto i = 0U; i < piston.stops.size(); ++i) {
         if (piston.stops[i]) {
             setStopOn(i);
@@ -142,6 +144,7 @@ void Division::recallPiston(const DivisionPiston &piston) {
             setStopOff(i);
         }
     }
+    assert(piston.links.size() == linkedDivisions.size());
     for (auto i = 0U; i < piston.links.size(); ++i) {
         if (piston.links[i]) {
             setCouplerOn(i);
@@ -149,16 +152,22 @@ void Division::recallPiston(const DivisionPiston &piston) {
             setCouplerOff(i);
         }
     }
+    assert(hasTremulant || !piston.tremulant);
+    if (piston.tremulant) {
+        setTremulantOn();
+    } else {
+        setTremulantOff();
+    }
 }
 
 Division::DivisionPiston Division::captureStateAsPiston() const {
     DivisionPiston divisionPiston{};
     divisionPiston.tremulant = tremulantEnabled;
-    divisionPiston.stops.resize(stops.size());
+    divisionPiston.stops.reserve(stops.size());
     for (const auto &_stop : stops) {
         divisionPiston.stops.push_back(_stop.isEnabled());
     }
-    divisionPiston.links.resize(linkedDivisions.size());
+    divisionPiston.links.reserve(linkedDivisions.size());
     for (const auto &linkedDivision : linkedDivisions) {
         divisionPiston.links.push_back(linkedDivision->enabled);
     }

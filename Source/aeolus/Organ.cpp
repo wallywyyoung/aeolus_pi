@@ -21,6 +21,7 @@
 #include "aeolus/Organ.h"
 #include "aeolus/DivisionFactory.h"
 #include "aeolus/utilities/SimdUtilities.h"
+#include <cassert>
 #include <memory>
 
 Organ::Organ(const std::function<std::shared_ptr<RankWave>(const std::string &)> &getStopByName) {
@@ -120,6 +121,7 @@ void Organ::recallGlobalPiston(const uint32_t piston) {
 }
 
 void Organ::recallGlobalPiston(const GlobalPiston &piston) {
+    assert(piston.divisions.size() == divisions.size());
     for (size_t i = 0U; i < piston.divisions.size(); ++i) {
         divisions[i]->recallPiston(piston.divisions[i]);
     }
@@ -127,7 +129,7 @@ void Organ::recallGlobalPiston(const GlobalPiston &piston) {
 
 Organ::GlobalPiston Organ::captureStateAsPiston() const {
     GlobalPiston globalPiston{};
-    globalPiston.divisions.resize(divisions.size());
+    globalPiston.divisions.reserve(divisions.size());
     for (const auto &division : divisions) {
         globalPiston.divisions.emplace_back(division->captureStateAsPiston());
     }
