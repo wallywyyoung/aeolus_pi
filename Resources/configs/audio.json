@@ -1,4 +1,6 @@
 {
-  "midiClientName" : "IAC Driver Bus 1",
-  "playbackDeviceName" : "iec958:CARD=A,DEV=0"
+  "midiClientName": "IAC Driver Bus 1",
+  "playbackDeviceName": "iec958:CARD=A,DEV=0",
+  "mixerDeviceName": "hw:A",
+  "mixerDeviceId": "Headphone"
 }

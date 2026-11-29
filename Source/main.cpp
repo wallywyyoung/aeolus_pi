@@ -31,7 +31,7 @@ int main(int, char *[]) {
     }
 #endif
     const auto engineGlobal   = std::make_unique<EngineGlobal>();
-    const auto audioInterface = std::make_unique<AudioInterface>([engine = engineGlobal.get()](float (&out)[BLOCK_SAMPLES]) { engine->process(out); });
+    const auto audioInterface = std::make_shared<AudioInterface>([engine = engineGlobal.get()](float (&out)[BLOCK_SAMPLES]) { engine->process(out); });
     const auto midiInterface  = std::make_shared<MidiInterface>([engine = engineGlobal.get()](const MidiData &midiData) { engine->pushMidi(midiData); });
-    const auto restManager    = std::make_unique<RestManager>(engineGlobal->getOrgan(), midiInterface);
+    const auto restManager    = std::make_unique<RestManager>(engineGlobal->getOrgan(), midiInterface, audioInterface);
 }

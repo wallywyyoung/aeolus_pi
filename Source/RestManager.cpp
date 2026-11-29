@@ -23,7 +23,7 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
-RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInterface> midi) {
+RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInterface> midi, std::shared_ptr<AudioInterface> audio) {
     httplib::Server server;
 
     server.set_default_headers({
@@ -52,6 +52,19 @@ RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInter
             organ->setDivisionStopOn(divisionID, id);
         } else {
             organ->setDivisionStopOff(divisionID, id);
+        }
+        res.set_content("Command processed successfully.", "text/plain");
+    });
+
+    server.Post("/note", [&](const httplib::Request &req, httplib::Response &res) {
+        auto payload    = nlohmann::json::parse(req.body);
+        auto id         = payload.at("id").get<uint32_t>();
+        auto divisionID = payload.at("division_id").get<uint32_t>();
+        auto on         = payload.at("on").get<bool>();
+        if (on) {
+            organ->setDivisionNoteOn(divisionID, id);
+        } else {
+            organ->setDivisionNoteOff(divisionID, id);
         }
         res.set_content("Command processed successfully.", "text/plain");
     });
@@ -125,7 +138,7 @@ RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInter
     });
 
     server.Post("/midi/client", [&](const httplib::Request &req, httplib::Response &res) {
-        auto payload = nlohmann::json::parse(req.body);
+        auto       payload = nlohmann::json::parse(req.body);
         const auto id      = payload.at("id").get<uint32_t>();
         midi->setClient(id);
         res.set_content("Command processed successfully.", "text/plain");
@@ -149,6 +162,23 @@ RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInter
             midi->endPollMidi();
         }
         res.set_content("Command processed successfully.", "text/plain");
+    });
+
+    server.Get("/volume", [audio](const httplib::Request &, httplib::Response &res) {
+        const nlohmann::json json = audio->getVolumeMillibel();
+        res.set_content(json.dump(), "application/json");
+    });
+
+    server.Get("/volume/range", [audio](const httplib::Request &, httplib::Response &res) {
+        const nlohmann::json json = audio->getVolumeRangeMillibel();
+        res.set_content(json.dump(), "application/json");
+    });
+
+    server.Post("/volume", [audio](const httplib::Request &req, httplib::Response &res) {
+        auto                 payload  = nlohmann::json::parse(req.body);
+        const auto           millibel = payload.at("millibel").get<long>();
+        const nlohmann::json json     = audio->setVolumeMillibel(millibel);
+        res.set_content(json.dump(), "application/json");
     });
 
     server.listen("0.0.0.0", 9021);

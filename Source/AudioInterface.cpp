@@ -35,3 +35,15 @@ AudioInterface::AudioInterface(std::function<void(float (&out)[256])> processAud
 #endif
 {
 }
+
+std::optional<long> AudioInterface::getVolumeMillibel() const {
+    return implementation->getVolumeMillibel();
+}
+
+std::optional<long> AudioInterface::setVolumeMillibel(long millibel) {
+    return implementation->setVolumeMillibel(millibel);
+}
+
+std::optional<std::pair<long, long>> AudioInterface::getVolumeRangeMillibel() {
+    return implementation->getVolumeRangeMillibel();
+}

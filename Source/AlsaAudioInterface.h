@@ -46,6 +46,8 @@ class AlsaAudioInterface final : public IAudioInterface {
     };
     alignas(CACHE_LINE_BYTES) AudioThreadObjects audioThreadObjects{};
     std::thread audioThread;
+    std::string mixerDeviceName;
+    std::string mixerDeviceElement;
 
     void        initAudio(const std::string &deviceName);
     void        beginPlayback();
@@ -55,6 +57,9 @@ class AlsaAudioInterface final : public IAudioInterface {
   public:
     explicit AlsaAudioInterface(std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio);
     ~AlsaAudioInterface() override;
+    [[nodiscard]] std::optional<long>                  getVolumeMillibel() const override;
+    std::optional<long>                                setVolumeMillibel(long millibel) override;
+    [[nodiscard]] std::optional<std::pair<long, long>> getVolumeRangeMillibel() override;
 };
 
 #endif

@@ -19,12 +19,13 @@
 
 #include "RtAudioInterface.h"
 
-#include <RtAudio.h>
-#include <stdexcept>
 #include "MemoryConstants.h"
 #include "aeolus/utilities/SimdUtilities.h"
+#include <RtAudio.h>
+#include <stdexcept>
 
-RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[BLOCK_SAMPLES])> &processAudio) : processAudio(processAudio) {
+RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[BLOCK_SAMPLES])> &processAudio)
+    : processAudio(processAudio) {
     const auto sp = new RtAudio::StreamParameters();
     try {
 #ifdef MACOS
@@ -32,10 +33,10 @@ RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[BLOCK_S
 #elifdef LINUX
         device = new RtAudio(RtAudio::LINUX_ALSA);
 #endif
-        sp->deviceId = device->getDefaultOutputDevice();
-        sp->nChannels = OUTPUT_CHANNELS;
+        sp->deviceId     = device->getDefaultOutputDevice();
+        sp->nChannels    = OUTPUT_CHANNELS;
         sp->firstChannel = 0;
-        auto frames = static_cast<unsigned int>(BLOCK_FRAMES);
+        auto frames      = static_cast<unsigned int>(BLOCK_FRAMES);
         device->openStream(sp, nullptr, RTAUDIO_SINT24, SAMPLE_RATE, &frames, audioHandler, this);
     } catch (const std::exception &e) {
         throw std::runtime_error(std::string("RtAudioInterface::initAudio(): ") + e.what());
@@ -44,14 +45,26 @@ RtAudioInterface::RtAudioInterface(const std::function<void(float (&out)[BLOCK_S
     device->startStream();
 }
 
+std::optional<long> RtAudioInterface::getVolumeMillibel() const {
+    return std::nullopt;
+}
+
+std::optional<long> RtAudioInterface::setVolumeMillibel(const long) {
+    return std::nullopt;
+}
+
+std::optional<std::pair<long, long>> RtAudioInterface::getVolumeRangeMillibel() {
+    return std::nullopt;
+}
+
 int RtAudioInterface::audioHandler(void *outputBuffer, void *, const unsigned int nFrames, double, RtAudioStreamStatus, void *userData) {
     SimdUtilities::enableFlushToZero();
     if (nFrames < BLOCK_FRAMES) {
         return 1;
     }
     alignas(CACHE_LINE_BYTES) static float fBuffer[BLOCK_SAMPLES];
-    const auto a = static_cast<RtAudioInterface*>(userData);
-    auto* output = static_cast<uint8_t(*)[BLOCK_SAMPLES * 3]>(outputBuffer);
+    const auto                             a      = static_cast<RtAudioInterface *>(userData);
+    auto                                  *output = static_cast<uint8_t (*)[BLOCK_SAMPLES * 3]>(outputBuffer);
     a->processAudio(fBuffer);
     SimdUtilities::convertF32NonInterleavedToS24Interleaved(fBuffer, *output);
     SimdUtilities::disableFlushToZero();

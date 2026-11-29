@@ -62,9 +62,8 @@ static uint8x8x3_t bitpackU32ToS24LE(const uint32x4_t &in0, const uint32x4_t &in
 }
 
 static uint32x4_t f32ToS24WordConversion(const float32x4_t &sample) {
-    // F32 to S24 scaling factor multiplied times a Volume constant.
-    constexpr auto    volume       = 0.5f;
-    const static auto VOLUME_SCALE = vdupq_n_f32(8388607.0f * volume);
+    // F32 to S24 scaling factor.
+    const static auto VOLUME_SCALE = vdupq_n_f32(8388607.0f);
     // Cast with hard rounding like vrndaq_f32
     int32x4_t casted = vcvtaq_s32_f32(vmulq_f32(sample, VOLUME_SCALE));
     // uint32x4_t required for bit packing intrinsics

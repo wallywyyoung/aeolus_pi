@@ -19,7 +19,13 @@
 
 #pragma once
 
+#include <optional>
+#include <utility>
+
 class IAudioInterface {
   public:
-    virtual ~IAudioInterface() = default;
+    virtual ~IAudioInterface()                                                                  = default;
+    [[nodiscard]] virtual std::optional<long>                  getVolumeMillibel() const        = 0;
+    [[nodiscard]] virtual std::optional<long>                  setVolumeMillibel(long millibel) = 0;
+    [[nodiscard]] virtual std::optional<std::pair<long, long>> getVolumeRangeMillibel()         = 0;
 };

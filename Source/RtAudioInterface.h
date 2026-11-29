@@ -28,6 +28,9 @@ class RtAudioInterface final : public IAudioInterface {
   public:
     explicit RtAudioInterface(const std::function<void(float (&out)[BLOCK_SAMPLES])> &processAudio);
     ~RtAudioInterface() override = default;
+    [[nodiscard]] std::optional<long>                  getVolumeMillibel() const override;
+    [[nodiscard]] std::optional<long>                  setVolumeMillibel(long millibel) override;
+    [[nodiscard]] std::optional<std::pair<long, long>> getVolumeRangeMillibel() override;
 
   private:
     std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio;

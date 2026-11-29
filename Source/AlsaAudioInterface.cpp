@@ -21,24 +21,107 @@
 
 #include "AlsaAudioInterface.h"
 #include "aeolus/utilities/SimdUtilities.h"
+#include <algorithm>
 #include <alsa/asoundlib.h>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <optional>
 
 using namespace std::literals::chrono_literals;
+
+namespace {
+struct MixerControl {
+    snd_mixer_t      *handle{ nullptr };
+    snd_mixer_elem_t *element{ nullptr };
+    MixerControl(const std::string &deviceName, const std::string &controlName) {
+        if (snd_mixer_open(&handle, 0) < 0 || snd_mixer_attach(handle, deviceName.c_str()) < 0 || snd_mixer_selem_register(handle, nullptr, nullptr) < 0 || snd_mixer_load(handle) < 0) {
+            return;
+        }
+
+        snd_mixer_selem_id_t *sid{ nullptr };
+        snd_mixer_selem_id_alloca(&sid);
+        snd_mixer_selem_id_set_index(sid, 0);
+        snd_mixer_selem_id_set_name(sid, controlName.c_str());
+
+        element = snd_mixer_find_selem(handle, sid);
+        if (!element || !snd_mixer_selem_has_playback_volume(element)) {
+            element = nullptr;
+            return;
+        }
+    }
+    ~MixerControl() {
+        if (handle != nullptr) {
+            snd_mixer_close(handle);
+        }
+    }
+    MixerControl(const MixerControl &)            = delete;
+    MixerControl &operator=(const MixerControl &) = delete;
+};
+} // namespace
 
 AlsaAudioInterface::AlsaAudioInterface(std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio)
     : audioThreadObjects{ processAudio } {
     std::ifstream stream(CONFIG_FILE);
     auto          config             = nlohmann::json::parse(stream);
-    auto          playbackDeviceName = static_cast<std::string>(config["playbackDeviceName"]);
+    auto          playbackDeviceName = config.at("playbackDeviceName").get<std::string>();
+    mixerDeviceName                  = config.at("mixerDeviceName").get<std::string>();
+    mixerDeviceElement               = config.at("mixerDeviceId").get<std::string>();
     initAudio(playbackDeviceName);
     beginPlayback();
 }
 
 AlsaAudioInterface::~AlsaAudioInterface() {
     endPlayback();
+}
+
+std::optional<long> AlsaAudioInterface::getVolumeMillibel() const {
+    const auto mixer = MixerControl{ mixerDeviceName, mixerDeviceElement };
+    if (mixer.element == nullptr) {
+        return std::nullopt;
+    }
+
+    long actualDB{ 0L };
+    if (snd_mixer_selem_get_playback_dB(mixer.element, SND_MIXER_SCHN_FRONT_LEFT, &actualDB) < 0) {
+        return std::nullopt;
+    }
+
+    return actualDB;
+}
+
+std::optional<long> AlsaAudioInterface::setVolumeMillibel(const long millibel) {
+    const auto mixer = MixerControl{ mixerDeviceName, mixerDeviceElement };
+    if (mixer.element == nullptr) {
+        return std::nullopt;
+    }
+
+    long minDB = 0L;
+    long maxDB = 0L;
+    if (snd_mixer_selem_get_playback_dB_range(mixer.element, &minDB, &maxDB) < 0) {
+        return std::nullopt;
+    }
+
+    const long targetDB = std::clamp(millibel, minDB, maxDB);
+    long       actualDB{ 0L };
+    if (snd_mixer_selem_set_playback_dB_all(mixer.element, targetDB, -1) < 0 || snd_mixer_selem_get_playback_dB(mixer.element, SND_MIXER_SCHN_FRONT_LEFT, &actualDB) < 0) {
+        return std::nullopt;
+    }
+    return actualDB;
+}
+
+std::optional<std::pair<long, long>> AlsaAudioInterface::getVolumeRangeMillibel() {
+    const auto mixer = MixerControl{ mixerDeviceName, mixerDeviceElement };
+    if (mixer.element == nullptr) {
+        return std::nullopt;
+    }
+
+    long minDB = 0L;
+    long maxDB = 0L;
+    if (snd_mixer_selem_get_playback_dB_range(mixer.element, &minDB, &maxDB) < 0) {
+        return std::nullopt;
+    }
+    return std::pair{ minDB, maxDB };
 }
 
 static void AlsaErrorChecker(const int error, const std::string &method) {
@@ -98,7 +181,7 @@ void AlsaAudioInterface::beginPlayback() {
 
 void AlsaAudioInterface::audioHandler(const AudioThreadObjects *a) {
     SimdUtilities::enableFlushToZero();
-    snd_pcm_sframes_t                       available, written;
+    snd_pcm_sframes_t                        available, written;
     alignas(CACHE_LINE_BYTES) static float   fBuffer[BLOCK_SAMPLES];
     alignas(CACHE_LINE_BYTES) static uint8_t oBuffer[BLOCK_SAMPLES * 3];
     do {

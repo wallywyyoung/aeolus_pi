@@ -8,8 +8,8 @@ case "$1" in
             [ -e /proc/asound/A ] && break
             sleep 1
         done
-        amixer -c A sset 'Headphone' 10dB- unmute || \
-        amixer -c A sset 'PCM' 0dB- unmute
+        amixer -c A sset 'Headphone' 0dB unmute || \
+        amixer -c A sset 'PCM' 0dB unmute
         ;;
     stop)
         ;;

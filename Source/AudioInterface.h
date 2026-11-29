@@ -24,9 +24,13 @@
 #include <functional>
 #include <memory>
 
-class AudioInterface {
+class AudioInterface : IAudioInterface {
     std::unique_ptr<IAudioInterface> implementation;
 
   public:
     explicit AudioInterface(std::function<void(float (&out)[BLOCK_SAMPLES])> processAudio);
+    ~AudioInterface() override = default;
+    [[nodiscard]] std::optional<long>                  getVolumeMillibel() const override;
+    std::optional<long>                                setVolumeMillibel(long millibel) override;
+    [[nodiscard]] std::optional<std::pair<long, long>> getVolumeRangeMillibel() override;
 };

@@ -19,10 +19,11 @@
 
 #pragma once
 
+#include "AudioInterface.h"
 #include "MidiInterface.h"
 #include "aeolus/Organ.h"
 
 class RestManager {
   public:
-    explicit RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInterface> midi);
+    explicit RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInterface> midi, std::shared_ptr<AudioInterface> audio);
 };
