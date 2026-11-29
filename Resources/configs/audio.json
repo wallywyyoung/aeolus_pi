@@ -1,5 +1,5 @@
 {
-  "midiClientName": "IAC Driver Bus 1",
+  "midiClientName": "U2MIDI Pro",
   "playbackDeviceName": "iec958:CARD=A,DEV=0",
   "mixerDeviceName": "hw:A",
   "mixerDeviceId": "Headphone"
