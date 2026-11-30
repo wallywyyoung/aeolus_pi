@@ -34,6 +34,8 @@ struct SampleRate {
 
 struct Channels {
     enum : uint32_t {
+        Left   = 0U,
+        Right  = 1U,
         Stereo = 2U,
     };
 };

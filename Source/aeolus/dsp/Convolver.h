@@ -16,6 +16,9 @@ class Convolver {
     }
 
     void process(float *left, float *right) {
-        stereoPartitionedConvolver.process(left, right);
+        stereoPartitionedConvolver.process({
+            std::span{ left,  StereoPartitionedConvolver::PARTITION_FRAMES },
+            std::span{ right, StereoPartitionedConvolver::PARTITION_FRAMES }
+        });
     }
 };
