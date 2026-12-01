@@ -66,7 +66,7 @@ class StaticPipe final {
     uint32_t                  sampleStep;           // _k_s
     uint32_t                  releaseBlocks;        // _k_r
     float                     releaseDecayPerBlock; // _m_r
-    float                     releasePhaseStep;     // _d_r
+    float                     releaseDetuneStep;     // _d_r
     float                     instability;          // _d_p
     float                    *attackStart;          // _p0
     float                    *loopStart;            // _p1

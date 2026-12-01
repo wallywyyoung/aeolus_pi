@@ -25,18 +25,21 @@
 #include "aeolus/StaticPipe.h"
 
 class alignas(64) PipeState {
-    static constexpr auto PLAY_INTERPOLATION_SPEED_SCALING = 0.0005f;
-    static constexpr auto NOISE_SCALING                    = 0.05f;
+    static constexpr auto WANDER_RATE_PER_BLOCK = 0.0005F;
+    static constexpr auto WANDER_SPAN           = 0.05F;
+    static constexpr auto FRACTION_BITS         = 32U;
+    static constexpr auto FRAMES_TO_FIXED       = static_cast<double>(1ULL << FRACTION_BITS);
+    static constexpr auto FIXED_TO_FRAMES       = 1.0F / static_cast<float>(1ULL << FRACTION_BITS);
     float                *loopEnd{};   // Unchanging Data
     float                *loopStart{}; // Unchanging Data
     float                *position{};
-    float                 interpolationPhase{};
-    float                 interpolationSpeed{};
+    uint32_t              positionFraction{};
+    float                 pitchWander{};
     float                 gain{};
     float                 chiffGain{};
     float                 instability{};          // Unchanging Data
     float                 releaseDecayPerBlock{}; // Unchanging Data
-    float                 releasePhaseStep{};     // Unchanging Data
+    float                 releaseDetuneStep{};    // Unchanging Data
     uint16_t              loopFrames{};           // Unchanging Data
     uint16_t              remainingReleaseBlocks{};
     uint8_t               sampleStep{}; // Unchanging Data
@@ -49,8 +52,8 @@ class alignas(64) PipeState {
     float         outputGain{};
 
     PipeState() = default;
-    bool              operator==(const PipeState &other) const;
-    void              init(const StaticPipe *staticPipe, float newOutputGain, float newChiffGain);
+    bool                   operator==(const PipeState &other) const;
+    void                   init(const StaticPipe *staticPipe, float newOutputGain, float newChiffGain);
     [[nodiscard]] uint32_t getNote() const;
-    void              playMono(std::array<float, BLOCK_FRAMES> &out);
+    void                   playMono(std::array<float, BLOCK_FRAMES> &out);
 };

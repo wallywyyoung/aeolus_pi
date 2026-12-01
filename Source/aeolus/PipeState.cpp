@@ -3,6 +3,7 @@
 //
 
 #include "aeolus/PipeState.h"
+#include <cmath>
 #include <random>
 
 bool PipeState::operator==(const PipeState &other) const {
@@ -13,13 +14,13 @@ void PipeState::init(const StaticPipe *staticPipe, const float newOutputGain, co
     loopEnd                     = staticPipe->loopEnd;
     loopStart                   = staticPipe->loopStart;
     position                    = staticPipe->attackStart;
-    interpolationPhase          = 0.0f;
-    interpolationSpeed          = 0.0f;
+    positionFraction            = 0U;
+    pitchWander                 = 0.0f;
     gain                        = 1.0f;
     chiffGain                   = newChiffGain;
     instability                 = staticPipe->instability;
     releaseDecayPerBlock        = staticPipe->releaseDecayPerBlock;
-    releasePhaseStep            = staticPipe->releasePhaseStep;
+    releaseDetuneStep           = staticPipe->releaseDetuneStep;
     const auto staticLoopLength = staticPipe->loopEnd - staticPipe->loopStart;
     assert(staticLoopLength <= std::numeric_limits<uint16_t>::max());
     loopFrames = static_cast<uint16_t>(staticLoopLength);
@@ -60,29 +61,29 @@ void PipeState::playMono(std::array<float, BLOCK_FRAMES> &out) {
             gain -= gainDecayPerFrame;
         }
     } else {
-        auto phaseStep = 0.0f;
+        auto detuneStep = 0.0f;
         if (envelopeState == ATTACK) {
             static std::random_device             rnd;
             static std::mt19937                   gen(rnd());
             static std::uniform_real_distribution dist(-0.5f, 0.5f);
-            interpolationSpeed += instability * PLAY_INTERPOLATION_SPEED_SCALING * (NOISE_SCALING * instability * dist(gen) - interpolationSpeed);
-            phaseStep = interpolationSpeed * static_cast<float>(sampleStep);
+            pitchWander += instability * WANDER_RATE_PER_BLOCK * (WANDER_SPAN * instability * dist(gen) - pitchWander);
+            detuneStep = pitchWander * static_cast<float>(sampleStep);
         } else { // RELEASE
-            phaseStep = releasePhaseStep;
+            detuneStep = releaseDetuneStep;
         }
+        const auto readStep   = static_cast<uint64_t>(std::llround((static_cast<double>(sampleStep) + static_cast<double>(detuneStep)) * FRAMES_TO_FIXED));
+        auto       readOffset = static_cast<uint64_t>(positionFraction);
         for (auto &sample : out) {
-            interpolationPhase += phaseStep;
-
-            const int phaseOverflow = (interpolationPhase > 1.0f) - (interpolationPhase < 0.0f);
-            position += phaseOverflow;
-            interpolationPhase -= static_cast<float>(phaseOverflow);
-
-            sample = gain * (position[0] + interpolationPhase * (position[1] - position[0]));
+            const auto  frameOffset     = static_cast<uint32_t>(readOffset >> FRACTION_BITS);
+            const float nextFrameWeight = static_cast<float>(static_cast<uint32_t>(readOffset)) * FIXED_TO_FRAMES;
+            sample                      = gain * (position[frameOffset] + nextFrameWeight * (position[frameOffset + 1] - position[frameOffset]));
             gain -= gainDecayPerFrame;
-            position += sampleStep;
-            if (position >= loopEnd) {
-                position -= loopFrames;
-            }
+            readOffset += readStep;
+        }
+        position += readOffset >> FRACTION_BITS;
+        positionFraction = static_cast<uint32_t>(readOffset);
+        while (position >= loopEnd) {
+            position -= loopFrames;
         }
     }
 }

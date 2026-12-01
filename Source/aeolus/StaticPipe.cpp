@@ -22,6 +22,8 @@
 #include "aeolus/StaticPipe.h"
 #include "MemoryConstants.h"
 #include "WavetableMemoryManager.h"
+#include "aeolus/dsp/LowPassFilter.h"
+#include "aeolus/dsp/SpatialSource.h"
 #include <arm_math.h>
 #include <iostream>
 #include <memory>
@@ -111,7 +113,7 @@ void StaticPipe::generateWavetable() {
     const auto decayBlocks = ceilf(model->getNoteDecaySeconds(note) * SAMPLE_RATE_F / BLOCK_FRAMES) + 1.0F;
     releaseDecayPerBlock   = 1.0f - powf(0.1f, 1.0f / decayBlocks);
     releaseBlocks          = static_cast<uint32_t>(3.0F * decayBlocks);
-    releasePhaseStep       = static_cast<float>(sampleStep) * (exp2ap(model->getNoteDecayDetuneCents(note) / CENTS_IN_OCTAVE) - 1.0f);
+    releaseDetuneStep      = static_cast<float>(sampleStep) * (exp2ap(model->getNoteDecayDetuneCents(note) / CENTS_IN_OCTAVE) - 1.0f);
     instability            = model->getNoteInstability(note);
 
     // Use the maximum attack time for all harmonics
@@ -136,6 +138,7 @@ void StaticPipe::generateWavetable() {
     }
 
     const float baseNoteAmplitude = exp2ap(DECIBEL_TO_LINEAR_APPROX * model->getNoteVolumeDb(note));
+    const float distanceCutoffHz  = SpatialSource::filterCutoffHz(getNote(), static_cast<float>(model->getFrequencyDenominator()), static_cast<float>(model->getFrequencyNumerator()));
 
     for (auto harmonic = 0U; harmonic < HarmonicRankCurves::HARMONICS_COUNT; ++harmonic) {
         // Strict anti-aliasing: skip harmonics that would alias
@@ -149,7 +152,7 @@ void StaticPipe::generateWavetable() {
         if (harmonicLevelDb < HARMONIC_SKIP_THRESHOLD_DB) {
             continue;
         }
-        const auto harmonicGain = baseNoteAmplitude * exp2ap(DECIBEL_TO_LINEAR_APPROX * (harmonicLevelDb + model->getHarmonicRandomisationDb(harmonic, note) * dist(gen)));
+        const auto harmonicGain = baseNoteAmplitude * exp2ap(DECIBEL_TO_LINEAR_APPROX * (harmonicLevelDb + model->getHarmonicRandomisationDb(harmonic, note) * dist(gen))) * LowPassFilter::magnitude(distanceCutoffHz, static_cast<float>(harmonic + 1U) * targetFrequencyHz);
 
         const auto harmonicAttackFrames = static_cast<uint32_t>(std::round(SAMPLE_RATE_F * model->getHarmonicAttackSeconds(harmonic, note)));
         if (harmonicAttackFrames > att.size()) {
