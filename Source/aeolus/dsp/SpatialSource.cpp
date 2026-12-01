@@ -57,16 +57,12 @@ void SpatialSource::init(const uint32_t note, const float fd, const float fn) {
 
 void SpatialSource::reset() {
     delayLine.reset();
-    lowPassFilterL.reset();
-    lowPassFilterR.reset();
 }
 
 void SpatialSource::process(const std::array<float, BLOCK_FRAMES> &in, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out) {
     auto l = out.getWritePointer(0);
     auto r = out.getWritePointer(1);
     delayLine.process(in, l, r, leftDelayFrames, rightDelayFrames);
-    lowPassFilterL.process(l, l);
-    lowPassFilterR.process(r, r);
     SimdUtilities::multiplyFactor(l, BLOCK_FRAMES, leftGain);
     SimdUtilities::multiplyFactor(r, BLOCK_FRAMES, rightGain);
 }
@@ -106,10 +102,14 @@ void SpatialSource::recalculate() {
     leftGain  = 0.5f * att * (arm_cos_f32(leftAngleRadians) + 1.0f) + 1.0f - att;
     rightGain = 0.5f * att * (arm_cos_f32(rightAngleRadians) + 1.0f) + 1.0f - att;
 
-    lowPassFilterL.calculateCoefficients(cutoffHzAtDistance(leftDistance));
-    lowPassFilterR.calculateCoefficients(cutoffHzAtDistance(rightDistance));
+    cutoffHz = cutoffHzAtDistance(0.5F * (leftDistance + rightDistance));
 }
 
 [[nodiscard]] uint32_t SpatialSource::getPostFxFrames() const {
     return std::max(leftDelayFrames, rightDelayFrames);
+}
+float SpatialSource::filterCutoffHz(uint32_t note, float fd, float fn) {
+    SpatialSource source{};
+    source.init(note, fd, fn);
+    return source.cutoffHz;
 }
