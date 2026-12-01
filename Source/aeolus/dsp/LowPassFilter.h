@@ -15,5 +15,6 @@ public:
     void reset();
     void calculateCoefficients(float cutoffHz);
     void process(const float32_t* in, float* out);
+    [[nodiscard]] static float magnitude(float cutoffHz, float frequencyHz);
 };
 
