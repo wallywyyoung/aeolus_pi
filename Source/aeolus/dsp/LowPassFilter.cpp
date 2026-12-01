@@ -40,12 +40,13 @@ void LowPassFilter::process(const float32_t *in, float *out) {
 }
 
 float LowPassFilter::magnitude(const float cutoffHz, const float frequencyHz) {
-    constexpr auto q2r         = 1.0 / (0.7073 * 2.0);
-    const auto     w0          = 2.0 * std::numbers::pi * static_cast<double>(cutoffHz) * static_cast<double>(SAMPLE_RATE_R);
-    const auto     alpha       = std::sin(w0) * q2r;
-    const auto     cosW0       = std::cos(w0);
-    const auto     z1          = std::polar(1.0, -2.0 * std::numbers::pi * static_cast<double>(frequencyHz) * static_cast<double>(SAMPLE_RATE_R));
-    const auto     numerator   = 0.5 * (1.0 - cosW0) * (1.0 + 2.0 * z1 + z1 * z1);
-    const auto     denominator = (1.0 + alpha) - 2.0 * cosW0 * z1 + (1.0 - alpha) * z1 * z1;
-    return static_cast<float>(std::abs(numerator / denominator));
+    const auto radiansPerHz     = 2.0F * std::numbers::pi_v<float> * SAMPLE_RATE_R;
+    const auto cutoffRadians    = radiansPerHz * cutoffHz;
+    const auto alpha            = std::sin(cutoffRadians) / (2.0F * BUTTERWORTH_QUALITY_FACTOR);
+    const auto cosCutoffRadians = std::cos(cutoffRadians);
+    const auto oneSampleDelay   = std::polar(1.0F, -radiansPerHz * frequencyHz);
+    const auto twoSampleDelay   = oneSampleDelay * oneSampleDelay;
+    const auto numerator        = 0.5F * (1.0F - cosCutoffRadians) * (1.0F + 2.0F * oneSampleDelay + twoSampleDelay);
+    const auto denominator      = (1.0F + alpha) - 2.0F * cosCutoffRadians * oneSampleDelay + (1.0F - alpha) * twoSampleDelay;
+    return std::abs(numerator / denominator);
 }
