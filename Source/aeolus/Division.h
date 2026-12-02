@@ -38,27 +38,29 @@ class Organ;
  * disabled individually.
  */
 class Division {
-  public:
-    constexpr static uint32_t TREMULANT_DELAY_FRAMES = 32U; // Frequency modulation delay line length (in samples).
+    constexpr static auto MAX_KEYS     = 64U;
+    constexpr static auto LOWEST_NOTE  = 36U;
+    constexpr static auto MAX_STOPS    = 64U;
+    constexpr static auto MAX_COUPLERS = 32U;
+    constexpr static auto MAX_PISTONS  = 32U;
 
+  public:
+    using CoupledKeyState = std::shared_ptr<std::bitset<MAX_KEYS>>;
     struct Coupler {
-        std::shared_ptr<Division> division;
-        bool                      enabled = false;
+        CoupledKeyState keyState;
+        bool            enabled = false;
     };
     struct DivisionPiston {
-        std::vector<bool> stops;     ///< Stops enablement mask.
-        std::vector<bool> links;     ///< Manuals links.
-        bool              tremulant; ///< Tremulant enablement.
+        std::bitset<MAX_STOPS>    stops{};     ///< Stops enablement mask.
+        std::bitset<MAX_COUPLERS> couplers{};  ///< Manuals links.
+        bool                      tremulant{}; ///< Tremulant enablement.
     };
+    constexpr static auto TREMULANT_DELAY_FRAMES = 32U;
 
-    explicit Division(const std::string &name = std::string());
+    explicit Division();
 
-    [[nodiscard]] std::string getName() const {
-        return name;
-    }
-    [[nodiscard]] std::string getMnemonic() const {
-        return mnemonic;
-    }
+    [[nodiscard]] std::string getName() const;
+    [[nodiscard]] std::string getMnemonic() const;
 
     // Notes
     void setNoteOn(uint32_t note);
@@ -70,8 +72,8 @@ class Division {
     void setStopOn(uint32_t stop);
     void setStopOff(uint32_t stop);
     void setStopToggle(uint32_t stop);
-    void setAllStopsOff();
-    void setAllStopsOn();
+    void clearRegistration();
+    void tutti();
     // Couplers
     void setCouplerOn(uint32_t coupler);
     void setCouplerOff(uint32_t coupler);
@@ -87,56 +89,57 @@ class Division {
     bool process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer);
     void modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &targetBuffer, const StaticAudioBuffer<BLOCK_FRAMES, 1U> &tremulantBuffer);
 
-    void releaseVoicesOfDisabledStops();
-    void triggerVoicesOfEnabledStops();
-
   private:
-    constexpr static uint32_t TOTAL_NOTES = 128U; ///< Total number of MIDI notes.
-    /// Tremulant OSC wavetable amplitude.
-    constexpr static float TREMULANT_TARGET_LEVEL           = 0.5F; ///< Amplitude modulation level.
-    constexpr static float TREMULANT_DELAY_MODULATION_LEVEL = 0.9F; ///< Frequency modulation level.
+    constexpr static auto TREMULANT_TARGET_LEVEL           = 0.5F; ///< Amplitude modulation level.
+    constexpr static auto TREMULANT_DELAY_MODULATION_LEVEL = 0.9F; ///< Frequency modulation level.
 
-    void setAllCouplersOff();
-    void setAllCouplersOn();
+    constexpr static auto TOTAL_MIDI_NOTES = 128U;
+    constexpr static auto ORGAN_FEATURES   = 4U;
+    struct OrganFeatures {
+        enum : uint32_t {
+            HasSwell         = 0U,
+            HasTremulant     = 1U,
+            TremulantEnabled = 2U,
+            ManualOrPedal    = 3U
+        };
+    };
+    struct SoundingVoice {
+        Voice  *voice;
+        uint8_t keyIndex;
+        uint8_t stopIndex;
+        bool    held;
+    };
+    inline void triggerVoices(const unsigned long long &enabledStops, const unsigned long long &enabledKeys);
+    inline void processVoices(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer);
+    void        releaseVoices(const std::bitset<MAX_STOPS> &newDisabledStops, const std::bitset<MAX_KEYS> &newDisabledKeys);
+    void        triggerVoices(const std::bitset<MAX_STOPS> &newEnabledStops, const std::bitset<MAX_KEYS> &newEnabledKeys, const std::bitset<MAX_STOPS> &continuingEnabledStops, const std::bitset<MAX_KEYS> &continuingEnabledKeys);
 
-    void recursiveKeyState(std::bitset<TOTAL_NOTES> &aggregated);
-    bool triggerVoicesForStop(uint32_t stopIndex, uint32_t note);
-    bool isAlreadyVoiced(uint32_t stopIndex, uint32_t note);
+    std::bitset<MAX_KEYS>       manualKeysState{};
+    std::bitset<MAX_KEYS>       voicedKeysState{};
+    std::bitset<MAX_STOPS>      manualStopsState{};
+    std::bitset<MAX_STOPS>      voicedStopsState{};
+    std::bitset<MAX_COUPLERS>   couplerState{};
+    std::bitset<ORGAN_FEATURES> organFeatures{};
+    SmoothFloat                 tremulantLevel{ 0.0F, 0.0F, TREMULANT_TARGET_LEVEL, 0.1F };
+    SmoothFloat                 swellGain{ 1.0F };
+    std::vector<SoundingVoice>  soundingVoices{};
 
-    std::string name;     ///< The division name.
-    std::string mnemonic; ///< Short mnemonic name.
-
-    std::vector<std::string>              linkedDivisionNames{}; ///< List of linked divisions names.
-    std::vector<std::shared_ptr<Coupler>> linkedDivisions{};     ///< List of divisions here links to.
-    std::vector<std::shared_ptr<Coupler>> linkedFromDivisions{}; ///< List of divisions that link to here.
+    LowPassFilter                         swellLowPassLeft{};
+    LowPassFilter                         swellLowPassRight{};
+    DelayLegacy<>                         tremulantDelayL; ///< Delay lines used for tremulant frequency modulation. TODO: These numbers are bonkers.
+    DelayLegacy<>                         tremulantDelayR; ///< Delay lines used for tremulant frequency modulation. TODO: These numbers are bonkers.
+    CoupledKeyState                       couplerKeysWrite{};
+    std::vector<std::shared_ptr<Coupler>> couplersWrite{}; ///< Shared pointer with divisions here links to.
+    std::vector<std::shared_ptr<Coupler>> couplersRead{};  ///< List of divisions that link to here.
     std::vector<DivisionPiston>           pistons{};
 
-    bool hasSwell;         ///< Whether this division has a swell control.
-    bool hasTremulant;     ///< Whether this division has a tremulant control.
-    bool tremulantEnabled; ///< Whether tremulant is enabled.
+    std::string              name;                  ///< The division name.
+    std::string              mnemonic;              ///< Short mnemonic name.
+    std::vector<std::string> linkedDivisionNames{}; ///< List of linked divisions names.
 
-    SmoothFloat tremulantLevel{ 0.0F, 0.0F, TREMULANT_TARGET_LEVEL, 0.1F };
-    SmoothFloat swellGain{ 1.0F };
+    std::vector<Stop> stops{}; ///< All the stops this division has.
 
-    /// Swell low-pass filter.
-    LowPassFilter lowPassLeft{};
-    LowPassFilter lowPassRight{};
-
-    /// Delay lines used for tremulant frequency modulation.
-    // TODO: These numbers are bonkers.
-    DelayLegacy<TREMULANT_DELAY_FRAMES, 1U> tremulantDelayL;
-    DelayLegacy<TREMULANT_DELAY_FRAMES, 1U> tremulantDelayR;
-
-    std::vector<Stop>    stops{};      ///< All the stops this division has.
-    std::vector<Voice *> activeVoices; ///< Active voices on this division.
-
-    std::shared_ptr<VoicePool<>> voicePool{};
-
-    std::bitset<TOTAL_NOTES> keysState;           ///< Key state for this division.
-    std::bitset<TOTAL_NOTES> aggregatedKeysState; ///< Key state aggregated from coupled divisions.
-
-    static uint32_t currentKeyStateEpoch;
-    uint32_t        lastVisitedKeyStateEpoch{ 0U };
+    std::shared_ptr<VoicePool> voicePool{};
 
     friend class DivisionFactory;
 };

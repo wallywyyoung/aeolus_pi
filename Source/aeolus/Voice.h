@@ -41,6 +41,7 @@ class Voice {
     static constexpr auto SENTINEL = std::numeric_limits<uint32_t>::max();
     Voice()                        = default;
     void init(const std::shared_ptr<StaticPipe> &staticPipe, float outputGain, float chiffGain, uint32_t newStopIndex);
+    void clearDelayLines();
     void release();
     void process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out);
 

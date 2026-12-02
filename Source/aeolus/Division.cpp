@@ -22,103 +22,94 @@
 #include "EngineGlobal.h"
 #include <cassert>
 
-Division::Division(const std::string &name)
-    : name{ name },
-      mnemonic{ name },
-      hasSwell{ false },
-      hasTremulant{ false },
-      tremulantEnabled{ false } {
-    lowPassLeft.calculateCoefficients(0.4F * SAMPLE_RATE_F);
-    lowPassRight.calculateCoefficients(0.4F * SAMPLE_RATE_F);
+Division::Division() {
+    swellLowPassLeft.calculateCoefficients(0.4F * SAMPLE_RATE_F);
+    swellLowPassRight.calculateCoefficients(0.4F * SAMPLE_RATE_F);
+    soundingVoices.reserve(VoicePool::MAX_VOICES);
+}
+
+[[nodiscard]] std::string Division::getName() const {
+    return name;
+}
+[[nodiscard]] std::string Division::getMnemonic() const {
+    return mnemonic;
 }
 
 void Division::setNoteOn(const uint32_t note) {
-    keysState.set(note);
+    if (const auto keyIndex = note - LOWEST_NOTE; keyIndex < manualKeysState.size()) {
+        manualKeysState.set(keyIndex);
+    }
 }
 
 void Division::setNoteOff(const uint32_t note) {
-    keysState.reset(note);
+    if (const auto keyIndex = note - LOWEST_NOTE; keyIndex < manualKeysState.size()) {
+        manualKeysState.reset(keyIndex);
+    }
 }
 
 void Division::setAllNotesOff() {
-    keysState.reset();
+    manualKeysState.reset();
 }
 
 void Division::handleSwell(const float position) {
-    if (hasSwell) {
+    if (organFeatures[OrganFeatures::HasSwell]) {
         swellGain.setValue(position);
     }
 }
 
 void Division::setStopOn(const uint32_t stop) {
     assert(stop < stops.size());
-    if (!stops[stop].isEnabled()) {
-        stops[stop].setEnabled(true);
-    }
+    manualStopsState[stop] = true;
 }
 
 void Division::setStopOff(const uint32_t stop) {
     assert(stop < stops.size());
-    if (stops[stop].isEnabled()) {
-        stops[stop].setEnabled(false);
-    }
+    manualStopsState[stop] = false;
 }
 
 void Division::setStopToggle(const uint32_t stop) {
     assert(stop < stops.size());
-    stops[stop].setEnabled(!stops[stop].isEnabled());
+    manualStopsState[stop] = !manualStopsState[stop];
 }
 
-void Division::setAllStopsOff() {
-    for (auto &stop : stops) {
-        if (stop.isEnabled()) {
-            stop.setEnabled(false);
-        }
+void Division::clearRegistration() {
+    manualStopsState.reset();
+    couplerState.reset();
+    for (const auto &coupler : couplersWrite) {
+        coupler->enabled = false;
     }
-    setAllCouplersOff();
 }
 
-void Division::setAllStopsOn() {
-    for (auto &stop : stops) {
-        if (!stop.isEnabled()) {
-            stop.setEnabled(true);
-        }
+void Division::tutti() {
+    for (auto stop = 0U; stop < stops.size(); ++stop) {
+        setStopOn(stop);
     }
-    setAllCouplersOn();
+    for (auto coupler = 0U; coupler < couplersWrite.size(); ++coupler) {
+        setCouplerOn(coupler);
+    }
 }
 
 void Division::setCouplerOn(const uint32_t coupler) {
-    assert(coupler < linkedDivisions.size());
-    if (!linkedDivisions[coupler]->enabled) {
-        linkedDivisions[coupler]->enabled = true;
-    }
+    assert(coupler < couplersWrite.size());
+    couplerState[coupler]           = true;
+    couplersWrite[coupler]->enabled = true;
 }
 
 void Division::setCouplerOff(const uint32_t coupler) {
-    assert(coupler < linkedDivisions.size());
-    if (linkedDivisions[coupler]->enabled) {
-        linkedDivisions[coupler]->enabled = false;
-    }
+    assert(coupler < couplersWrite.size());
+    couplerState[coupler]           = false;
+    couplersWrite[coupler]->enabled = false;
 }
 
 void Division::setTremulantOn() {
-    if (!hasTremulant) {
-        return;
-    }
-    if (!tremulantEnabled) {
-        tremulantEnabled = true;
+    if ((organFeatures[OrganFeatures::TremulantEnabled] = organFeatures[OrganFeatures::HasTremulant])) {
         tremulantLevel.setValue(tremulantLevel.max());
     }
 }
 
 void Division::setTremulantOff() {
-    if (!hasTremulant) {
-        return;
-    }
-    if (tremulantEnabled) {
-        tremulantEnabled = false;
-        tremulantLevel.setValue(0.0F, true);
-    }
+    organFeatures[OrganFeatures::TremulantEnabled] = false;
+    tremulantLevel.setValue(0.0F, true);
 }
 
 void Division::setPiston(const uint32_t piston) {
@@ -136,23 +127,21 @@ void Division::recallPiston(const uint32_t piston) {
 }
 
 void Division::recallPiston(const DivisionPiston &piston) {
-    assert(piston.stops.size() == stops.size());
-    for (auto i = 0U; i < piston.stops.size(); ++i) {
-        if (piston.stops[i]) {
-            setStopOn(i);
+    assert(organFeatures[OrganFeatures::HasTremulant] || !piston.tremulant);
+    for (auto stop = 0U; stop < stops.size(); ++stop) {
+        if (piston.stops[stop]) {
+            setStopOn(stop);
         } else {
-            setStopOff(i);
+            setStopOff(stop);
         }
     }
-    assert(piston.links.size() == linkedDivisions.size());
-    for (auto i = 0U; i < piston.links.size(); ++i) {
-        if (piston.links[i]) {
-            setCouplerOn(i);
+    for (auto coupler = 0U; coupler < couplersWrite.size(); ++coupler) {
+        if (piston.couplers[coupler]) {
+            setCouplerOn(coupler);
         } else {
-            setCouplerOff(i);
+            setCouplerOff(coupler);
         }
     }
-    assert(hasTremulant || !piston.tremulant);
     if (piston.tremulant) {
         setTremulantOn();
     } else {
@@ -161,42 +150,44 @@ void Division::recallPiston(const DivisionPiston &piston) {
 }
 
 Division::DivisionPiston Division::captureStateAsPiston() const {
-    DivisionPiston divisionPiston{};
-    divisionPiston.tremulant = tremulantEnabled;
-    divisionPiston.stops.reserve(stops.size());
-    for (const auto &_stop : stops) {
-        divisionPiston.stops.push_back(_stop.isEnabled());
-    }
-    divisionPiston.links.reserve(linkedDivisions.size());
-    for (const auto &linkedDivision : linkedDivisions) {
-        divisionPiston.links.push_back(linkedDivision->enabled);
-    }
-    return divisionPiston;
+    return {
+        .stops     = manualStopsState,
+        .couplers  = couplerState,
+        .tremulant = organFeatures[OrganFeatures::TremulantEnabled],
+    };
 }
 
 bool Division::process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer) {
-    aggregatedKeysState.reset();
-    ++currentKeyStateEpoch;
-    recursiveKeyState(aggregatedKeysState);
-    releaseVoicesOfDisabledStops();
-    triggerVoicesOfEnabledStops();
+    // Key State
+    auto aggregatedKeyState = manualKeysState;
+    for (const auto &coupler : couplersRead) {
+        if (coupler->enabled) {
+            aggregatedKeyState |= *coupler->keyState;
+        }
+    }
+    *couplerKeysWrite = aggregatedKeyState;
 
-    if (activeVoices.empty()) {
+    const auto keysChanged     = voicedKeysState ^ aggregatedKeyState;
+    const auto newKeysEnabled  = keysChanged & aggregatedKeyState;
+    const auto newKeysDisabled = keysChanged & voicedKeysState;
+
+    // Stop State
+    const auto stopsChanged     = voicedStopsState ^ manualStopsState;
+    const auto newStopsEnabled  = stopsChanged & manualStopsState;
+    const auto newStopsDisabled = stopsChanged & voicedStopsState;
+
+    releaseVoices(newStopsDisabled, newKeysDisabled);
+    triggerVoices(newStopsEnabled, newKeysEnabled, manualStopsState & ~newStopsEnabled, aggregatedKeyState & ~newKeysEnabled);
+
+    voicedStopsState = manualStopsState;
+    voicedKeysState  = aggregatedKeyState;
+
+    if (soundingVoices.empty()) {
         return false;
     }
 
     divisionBuffer.clear();
-    for (auto voice = activeVoices.begin(); voice != activeVoices.end();) {
-        (*voice)->process(voiceBuffer);
-        divisionBuffer.addFrom(voiceBuffer);
-        if ((*voice)->isOver()) {
-            voicePool->releaseVoice(*voice);
-            std::swap(*voice, activeVoices.back());
-            activeVoices.pop_back();
-        } else {
-            ++voice;
-        }
-    }
+    processVoices(divisionBuffer, voiceBuffer);
     return true;
 }
 
@@ -204,7 +195,7 @@ void Division::modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &target
     auto outL = targetBuffer.getWritePointer(0);
     auto outR = targetBuffer.getWritePointer(1);
 
-    if (tremulantEnabled) {
+    if (organFeatures[OrganFeatures::TremulantEnabled]) {
         const auto  tremulantWave      = tremulantBuffer.getReadPointer(0);
         const float thisTremulantLevel = tremulantLevel.nextValue();
         for (auto i = 0U; i < BLOCK_FRAMES; ++i) {
@@ -220,16 +211,16 @@ void Division::modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &target
     }
 
     // Apply swell filter
-    if (hasSwell) {
+    if (organFeatures[OrganFeatures::HasSwell]) {
         // Close the filter along with the gain
         static constexpr auto CURVE_SHAPING_EXPONENT = 1.3F;
         static constexpr auto SWELL_CLOSED_CUTOFF_HZ = 400.0F;
         static constexpr auto SWELL_OPEN_CUTOFF_HZ   = 18000.0F;
         const float           swellNormalized        = powf(std::clamp(swellGain.target(), 0.0f, 1.0f), CURVE_SHAPING_EXPONENT);
-        lowPassLeft.calculateCoefficients(SWELL_CLOSED_CUTOFF_HZ + swellNormalized * (SWELL_OPEN_CUTOFF_HZ - SWELL_CLOSED_CUTOFF_HZ));
-        lowPassRight.calculateCoefficients(SWELL_CLOSED_CUTOFF_HZ + swellNormalized * (SWELL_OPEN_CUTOFF_HZ - SWELL_CLOSED_CUTOFF_HZ));
-        lowPassLeft.process(outL, outL);
-        lowPassRight.process(outR, outR);
+        swellLowPassLeft.calculateCoefficients(SWELL_CLOSED_CUTOFF_HZ + swellNormalized * (SWELL_OPEN_CUTOFF_HZ - SWELL_CLOSED_CUTOFF_HZ));
+        swellLowPassRight.calculateCoefficients(SWELL_CLOSED_CUTOFF_HZ + swellNormalized * (SWELL_OPEN_CUTOFF_HZ - SWELL_CLOSED_CUTOFF_HZ));
+        swellLowPassLeft.process(outL, outL);
+        swellLowPassRight.process(outR, outR);
         uint32_t frameOffset{ 0 };
         while (frameOffset < BLOCK_FRAMES && swellGain.isSmoothing()) {
             const float frameGain = swellGain.nextValue();
@@ -243,95 +234,70 @@ void Division::modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &target
     }
 }
 
-void Division::releaseVoicesOfDisabledStops() {
-    for (auto &voice : activeVoices) {
-        if (!voice->isActive()) {
-            continue;
-        }
-        if (!aggregatedKeysState[voice->getNote()]) {
-            voice->release();
-            continue;
-        }
-        if (!stops[voice->getStopIndex()].isEnabled()) {
-            voice->release();
-        }
-    }
-}
-
-void Division::triggerVoicesOfEnabledStops() {
-    if (aggregatedKeysState.none()) {
-        return;
-    }
-    for (auto note = 0U; note < TOTAL_NOTES; ++note) {
-        if (!aggregatedKeysState[note]) {
-            continue;
-        }
-        for (auto stopIndex = 0U; stopIndex < stops.size(); ++stopIndex) {
-            triggerVoicesForStop(stopIndex, note);
-        }
-    }
-}
-
-void Division::setAllCouplersOff() {
-    for (const auto &coupler : linkedDivisions) {
-        coupler->enabled = false;
-    }
-}
-
-void Division::setAllCouplersOn() {
-    for (const auto &coupler : linkedDivisions) {
-        coupler->enabled = true;
-    }
-}
-
-/**
- * @brief Calculates the key state for the division by adding linked divisions' keystates to this division's keystate.
- */
-void Division::recursiveKeyState(std::bitset<TOTAL_NOTES> &aggregated) {
-    if (currentKeyStateEpoch == lastVisitedKeyStateEpoch) {
-        return;
-    }
-    lastVisitedKeyStateEpoch = currentKeyStateEpoch;
-    aggregated |= keysState;
-    for (const auto &coupler : linkedFromDivisions) {
-        if (coupler->enabled) {
-            coupler->division->recursiveKeyState(aggregated);
-        }
-    }
-}
-
-bool Division::triggerVoicesForStop(const uint32_t stopIndex, const uint32_t note) {
-    const auto &stop = stops[stopIndex];
-
-    if (!stop.isEnabled()) {
-        return false;
-    }
-    if (isAlreadyVoiced(stopIndex, note)) {
-        return true;
-    }
-    auto voiceTriggered = false;
-
-    for (const auto &zone : stop.getZones()) {
-        if (!zone.isForKey(note)) {
-            continue;
-        }
-        for (const auto &rankWave : zone.rankWaves) {
-            if (auto staticPipe = rankWave->getStaticPipe(note); staticPipe != nullptr) {
-                auto voice = voicePool->getVoice(staticPipe, stop.getGain(), stop.getChiffGain(), stopIndex);
-                if (voice == nullptr) {
+inline void Division::triggerVoices(const unsigned long long &enabledStops, const unsigned long long &enabledKeys) {
+    auto keysMaskLoop = enabledKeys;
+    while (keysMaskLoop != 0) {
+        auto       stopsMaskLoop = enabledStops;
+        const auto keyIndex      = static_cast<unsigned long long>(std::countr_zero(keysMaskLoop));
+        while (stopsMaskLoop != 0) {
+            const auto stopIndex = static_cast<unsigned long long>(std::countr_zero(stopsMaskLoop));
+            const auto note      = static_cast<uint32_t>(keyIndex) + LOWEST_NOTE;
+            for (const auto &stop = stops[stopIndex]; const auto &zone : stop.getZones()) {
+                if (!zone.isForKey(note)) {
                     continue;
                 }
-                activeVoices.emplace_back(voice);
-                voiceTriggered = true;
+                for (const auto &rankWave : zone.rankWaves) {
+                    if (auto staticPipe = rankWave->getStaticPipe(note); staticPipe != nullptr) {
+                        if (auto *voice = voicePool->getVoice(staticPipe, stop.getGain(), stop.getChiffGain(), static_cast<uint32_t>(stopIndex)); voice != nullptr) {
+                            soundingVoices.push_back({ .voice = voice, .keyIndex = static_cast<uint8_t>(keyIndex), .stopIndex = static_cast<uint8_t>(stopIndex), .held = true });
+                        }
+                    }
+                }
             }
+            stopsMaskLoop ^= 1ULL << stopIndex;
+        }
+        keysMaskLoop ^= 1ULL << keyIndex;
+    }
+}
+
+inline void Division::processVoices(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer) {
+    for (auto index = 0UZ; index < soundingVoices.size();) {
+        auto &sounding = soundingVoices[index];
+        sounding.voice->process(voiceBuffer);
+        divisionBuffer.addFrom(voiceBuffer);
+        if (!sounding.held && sounding.voice->isOver()) {
+            voicePool->releaseVoice(sounding.voice);
+            sounding = soundingVoices.back();
+            soundingVoices.pop_back();
+        } else {
+            ++index;
         }
     }
-
-    return voiceTriggered;
 }
 
-bool Division::isAlreadyVoiced(const uint32_t stopIndex, const uint32_t note) {
-    return std::ranges::any_of(activeVoices, [&](const auto &voice) { return voice->isActiveForStopNote(stopIndex, note); });
+void Division::releaseVoices(const std::bitset<MAX_STOPS> &newDisabledStops, const std::bitset<MAX_KEYS> &newDisabledKeys) {
+    if (newDisabledKeys.none() && newDisabledStops.none()) {
+        return;
+    }
+    for (auto &[voice, keyIndex, stopIndex, held] : soundingVoices) {
+        if (held && (newDisabledKeys[keyIndex] || newDisabledStops[stopIndex])) {
+            voice->release();
+            held = false;
+        }
+    }
 }
 
-uint32_t Division::currentKeyStateEpoch = 0;
+void Division::triggerVoices(const std::bitset<MAX_STOPS> &newEnabledStops, const std::bitset<MAX_KEYS> &newEnabledKeys, const std::bitset<MAX_STOPS> &continuingEnabledStops, const std::bitset<MAX_KEYS> &continuingEnabledKeys) {
+    {
+        // For a continuing key, enable all new enabled stop voices.
+        auto stopsMask = newEnabledStops.to_ullong();
+        auto keysMask  = continuingEnabledKeys.to_ullong();
+        triggerVoices(stopsMask, keysMask);
+    }
+    {
+        // For a new key, enable all enabled stops.
+        auto stopsMask = (newEnabledStops | continuingEnabledStops).to_ullong();
+        auto keysMask  = newEnabledKeys.to_ullong();
+        triggerVoices(stopsMask, keysMask);
+    }
+}

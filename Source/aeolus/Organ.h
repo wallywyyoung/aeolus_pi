@@ -88,7 +88,7 @@ class Organ final : public MidiManager::OrganInterface {
     StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> divisionFrameBuffer;
     StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> voiceFrameBuffer;
     StaticAudioBuffer<BLOCK_FRAMES, 1U>              tremulantFrameBuffer;
-    std::shared_ptr<VoicePool<>>                     voicePool{ std::make_shared<VoicePool<>>() };
+    std::shared_ptr<VoicePool>                       voicePool{ std::make_shared<VoicePool>() };
 
     float tremulantPhaseRadians{ 0.0F };
 };

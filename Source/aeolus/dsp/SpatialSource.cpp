@@ -48,14 +48,13 @@ float SpatialSource::Position::angleTo(const Position &other) const noexcept {
 }
 
 void SpatialSource::init(const uint32_t note, const float fd, const float fn) {
-    reset();
     const auto offset = PIPE_SPACING_METRES_PER_SEMITONE * fd / fn * static_cast<float>(std::abs(static_cast<int>(note) - CENTRE_NOTE));
     sourcePosition.x  = std::min(offset, MAX_SOURCE_OFFSET_METRES) * (note % 2 != 0 ? 1.0F : -1.0F);
     sourcePosition.y  = PIPE_HEIGHT_METRES;
     recalculate();
 }
 
-void SpatialSource::reset() {
+void SpatialSource::clearDelayLines() {
     delayLine.reset();
 }
 

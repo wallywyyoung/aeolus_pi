@@ -63,22 +63,22 @@ void Organ::setDivisionStopToggle(const uint32_t division, const uint32_t stop) 
 }
 
 void Organ::setDivisionAllStopsOff(const uint32_t division) {
-    divisions[division]->setAllStopsOff();
+    divisions[division]->clearRegistration();
 }
 
 void Organ::setDivisionAllStopsOn(const uint32_t division) {
-    divisions[division]->setAllStopsOn();
+    divisions[division]->tutti();
 }
 
 void Organ::setGlobalAllStopsOff() {
     for (const auto &division : divisions) {
-        division->setAllStopsOff();
+        division->clearRegistration();
     }
 }
 
 void Organ::setGlobalAllStopsOn() {
     for (const auto &division : divisions) {
-        division->setAllStopsOn();
+        division->tutti();
     }
 }
 

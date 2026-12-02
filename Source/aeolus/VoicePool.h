@@ -19,33 +19,39 @@
 
 #pragma once
 
+#include "ObjectBuffer.h"
 #include "aeolus/Voice.h"
 #include <array>
+#include <atomic>
+#include <semaphore>
+#include <thread>
 #include <vector>
 
-template <size_t MAX_VOICES = 512U>
 class VoicePool {
-    std::array<Voice, MAX_VOICES> pool{};
-    std::vector<Voice *>          freeVoices;
-
   public:
-    VoicePool() {
-        for (auto &voice : pool) {
-            freeVoices.push_back(&voice);
-        }
-    }
+    constexpr static size_t MAX_VOICES = 1024UZ;
 
-    Voice *getVoice(const std::shared_ptr<StaticPipe> &pipeWave, const float outputGain, const float chiffGain, const uint32_t stopIndex) {
-        if (freeVoices.empty()) {
-            return nullptr;
-        }
-        const auto voice = freeVoices.back();
-        freeVoices.pop_back();
-        voice->init(pipeWave, outputGain, chiffGain, stopIndex);
-        return voice;
-    }
+    explicit VoicePool();
+    ~VoicePool();
+    VoicePool(const VoicePool &)            = delete;
+    VoicePool &operator=(const VoicePool &) = delete;
 
-    void releaseVoice(Voice *&voice) {
-        freeVoices.push_back(voice);
-    }
+    Voice *getVoice(const std::shared_ptr<StaticPipe> &pipeWave, const float outputGain, const float chiffGain, const uint32_t stopIndex);
+    void   releaseVoice(Voice *&voice);
+
+    [[nodiscard]] size_t activeCount() const noexcept;
+
+  private:
+    std::array<Voice, MAX_VOICES>           pool{};
+    std::vector<Voice *>                    freeVoices;
+    ObjectBuffer<Voice *, MAX_VOICES + 1UZ> used;
+    ObjectBuffer<Voice *, MAX_VOICES + 1UZ> cleared;
+    size_t                                  inUse{ 0UZ };
+    std::atomic<bool>                       clearing{ true };
+    std::counting_semaphore<>               wake{ 0 };
+    std::thread                             cleaner;
+
+    void clear();
+
+    void stop();
 };

@@ -68,6 +68,7 @@ add_executable(aeolus_pi
         Source/aeolus/Sequencer.cpp
         Source/aeolus/Stop.h
         Source/aeolus/Voice.cpp
+        Source/aeolus/VoicePool.cpp
         Source/aeolus/Worker.cpp
         Source/aeolus/Worker.h
         Source/aeolus/utilities/Range.cpp

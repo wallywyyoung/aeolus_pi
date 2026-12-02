@@ -45,7 +45,7 @@ RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInter
     });
 
     server.Post("/stop", [&](const httplib::Request &req, httplib::Response &res) {
-        auto payload    = nlohmann::json::parse(req.body);
+        auto       payload    = nlohmann::json::parse(req.body);
         const auto id         = payload.at("id").get<uint32_t>();
         const auto divisionID = payload.at("division_id").get<uint32_t>();
         const auto on         = payload.at("on").get<bool>();
@@ -62,9 +62,9 @@ RestManager::RestManager(std::shared_ptr<Organ> organ, std::shared_ptr<MidiInter
         auto       json  = nlohmann::json::array();
         for (const auto &[stops, links, tremulant] : state.divisions) {
             json.push_back({
-                { "stops",     stops     },
-                { "couplers",  links     },
-                { "tremulant", tremulant },
+                { "stops",     stops.to_ullong() },
+                { "couplers",  links.to_ullong() },
+                { "tremulant", tremulant         },
             });
         }
         res.set_content(json.dump(), "application/json");

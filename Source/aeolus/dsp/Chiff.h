@@ -34,9 +34,12 @@ class Chiff {
   public:
     Chiff() = default;
 
-    void init(const float frequencyHz, const float chiffGain, const uint32_t surroundingFrames) {
+    void clearDelayLines() {
         delayLine.reset();
         pipeResonator.reset();
+    }
+
+    void init(const float frequencyHz, const float chiffGain, const uint32_t surroundingFrames) {
         lowPassFilter.reset();
         const auto periodSeconds = 1.0F / frequencyHz;
         resonatorDelayFrames     = SAMPLE_RATE_F * periodSeconds;

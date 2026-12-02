@@ -30,6 +30,11 @@ void Voice::init(const std::shared_ptr<StaticPipe> &staticPipe, const float outp
     chiff.init(frequencyHz, std::min<float>(1.0F, BASE_CHIFF_INTENSITY * chiffGain * att), spatialSource.getPostFxFrames() + Division::TREMULANT_DELAY_FRAMES);
 }
 
+void Voice::clearDelayLines() {
+    spatialSource.clearDelayLines();
+    chiff.clearDelayLines();
+}
+
 void Voice::release() {
     if (state.envelopeState == PipeState::OVER) {
         return;

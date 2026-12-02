@@ -25,7 +25,7 @@
 #include <fstream>
 #include <stdexcept>
 
-void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divisions, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName, std::shared_ptr<VoicePool<>> voicePool) {
+void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divisions, std::function<std::shared_ptr<RankWave>(const std::string &)> getStopByName, std::shared_ptr<VoicePool> voicePool) {
     static constexpr std::string_view CONFIG_FILE = "./Resources/configs/default_organ.json";
 
     std::ifstream stream(CONFIG_FILE.data());
@@ -50,20 +50,18 @@ void DivisionFactory::initFromJson(std::vector<std::shared_ptr<Division>> &divis
         for (const auto &divisionName : division->linkedDivisionNames) {
             auto it = std::ranges::find_if(divisions, [&](const std::shared_ptr<Division> &d) { return d->name == divisionName; });
             if (it != divisions.end()) {
-                auto coupler = std::make_shared<Division::Coupler>(*it, false);
-                division->linkedDivisions.push_back(coupler);
-                it->get()->linkedFromDivisions.push_back(coupler);
+                auto coupler = std::make_shared<Division::Coupler>(division->couplerKeysWrite, false);
+                division->couplersWrite.push_back(coupler);
+                it->get()->couplersRead.push_back(coupler);
             }
         }
     }
 }
 
 std::shared_ptr<Division> DivisionFactory::initFromJson(const nlohmann::json &json, const std::function<std::shared_ptr<RankWave>(const std::string &)> &getStopByName) {
-    auto division = std::make_shared<Division>();
-
+    auto division      = std::make_shared<Division>();
     division->name     = json.at("name");
     division->mnemonic = json.at("mnemonic");
-
     if (json.contains("link")) {
         if (const auto &link = json.at("link"); link.is_array()) {
             division->linkedDivisionNames.reserve(link.size());
@@ -71,10 +69,10 @@ std::shared_ptr<Division> DivisionFactory::initFromJson(const nlohmann::json &js
                 division->linkedDivisionNames.push_back(item);
         }
     }
-
-    division->hasSwell     = json.contains("swell") && json.at("swell");
-    division->hasTremulant = json.contains("tremulant") && json.at("tremulant");
-    division->tremulantLevel.setRange(0.0F, division->hasTremulant ? static_cast<float>(json.at("tremulant_level")) : 0.0f);
+    division->organFeatures[Division::OrganFeatures::HasSwell]     = json.contains("swell") && json.at("swell");
+    division->organFeatures[Division::OrganFeatures::HasTremulant] = json.contains("tremulant") && json.at("tremulant");
+    division->tremulantLevel.setRange(0.0F, division->organFeatures[Division::OrganFeatures::HasTremulant] ? static_cast<float>(json.at("tremulant_level")) : 0.0f);
+    division->couplerKeysWrite = std::make_shared<std::bitset<Division::MAX_KEYS>>();
 
     StopFactory::initFromJson(json, division->stops, getStopByName);
 

@@ -43,7 +43,7 @@ class SpatialSource {
     SpatialSource() = default;
 
     void                       init(uint32_t note, float fd, float fn);
-    void                       reset();
+    void                       clearDelayLines();
     void                       process(const std::array<float, BLOCK_FRAMES> &in, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &out);
     void                       recalculate();
     [[nodiscard]] uint32_t     getPostFxFrames() const;

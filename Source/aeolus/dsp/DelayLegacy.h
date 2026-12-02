@@ -25,7 +25,7 @@
 #include <cmath>
 #include <cstddef>
 
-template <size_t BUFFER_SIZE = 1024U, size_t PROCESS_SIZE = BUFFER_SIZE>
+template <size_t BUFFER_SIZE = 32UZ, size_t PROCESS_SIZE = 1UZ>
 class DelayLegacy {
     static_assert(BUFFER_SIZE >= PROCESS_SIZE * 4U, "Delay line needs to be several times larger than process frames or the circularBuffer will overwrite itself.");
     std::array<float, BUFFER_SIZE> circularBuffer{ 0.0F };

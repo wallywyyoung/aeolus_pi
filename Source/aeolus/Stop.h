@@ -31,11 +31,11 @@
  */
 class Stop {
   public:
-    enum class Type { Unknown,
-                      Principal,
-                      Flute,
-                      Reed,
-                      String };
+    enum class Type : uint32_t { Unknown,
+                                 Principal,
+                                 Flute,
+                                 Reed,
+                                 String };
 
     // Zone - a grouping pipes for a range of keys.
     struct Zone {
@@ -64,13 +64,6 @@ class Stop {
         return zones;
     }
 
-    [[nodiscard]] bool isEnabled() const noexcept {
-        return enabled;
-    }
-    void setEnabled(const bool enable) noexcept {
-        enabled = enable;
-    }
-
     /**
      * Returns the range of keys this stop can be triggered by.
      */
@@ -86,11 +79,10 @@ class Stop {
 
   private:
     Type              type{ Type::Unknown };
-    std::string       name{};
-    std::vector<Zone> zones{};
     float             gain{ 1.0F };
     float             chiffGain{ 0.0F };
-    bool              enabled{ false };
+    std::string       name{};
+    std::vector<Zone> zones{};
 
     friend class StopFactory;
 };
