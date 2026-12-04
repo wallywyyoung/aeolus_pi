@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include "DivisionRenderer.h"
 #include "StaticAudioBuffer.h"
 #include "VoicePool.h"
 #include "aeolus/Division.h"
@@ -85,10 +86,8 @@ class Organ final : public MidiManager::OrganInterface {
     std::vector<GlobalPiston>              pistons{};
 
     StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> summingFrameBuffer;
-    StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> divisionFrameBuffer;
-    StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> voiceFrameBuffer;
     StaticAudioBuffer<BLOCK_FRAMES, 1U>              tremulantFrameBuffer;
     std::shared_ptr<VoicePool>                       voicePool{ std::make_shared<VoicePool>() };
-
-    float tremulantPhaseRadians{ 0.0F };
+    DivisionRenderer                                 divisionRenderer{};
+    float                                            tremulantPhaseRadians{ 0.0F };
 };

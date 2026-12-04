@@ -26,6 +26,7 @@ Division::Division() {
     swellLowPassLeft.calculateCoefficients(0.4F * SAMPLE_RATE_F);
     swellLowPassRight.calculateCoefficients(0.4F * SAMPLE_RATE_F);
     soundingVoices.reserve(VoicePool::MAX_VOICES);
+    finishedVoices.reserve(VoicePool::MAX_VOICES);
 }
 
 [[nodiscard]] std::string Division::getName() const {
@@ -156,8 +157,12 @@ Division::DivisionPiston Division::captureStateAsPiston() const {
         .tremulant = organFeatures[OrganFeatures::TremulantEnabled],
     };
 }
+void Division::prepare() {
+    for (auto *voice : finishedVoices) {
+        voicePool->releaseVoice(voice);
+    }
+    finishedVoices.clear();
 
-bool Division::process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer) {
     // Key State
     auto aggregatedKeyState = manualKeysState;
     for (const auto &coupler : couplersRead) {
@@ -181,7 +186,9 @@ bool Division::process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisio
 
     voicedStopsState = manualStopsState;
     voicedKeysState  = aggregatedKeyState;
+}
 
+bool Division::render(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer) {
     if (soundingVoices.empty()) {
         return false;
     }
@@ -234,6 +241,10 @@ void Division::modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &target
     }
 }
 
+size_t Division::getActiveVoiceCount() const {
+    return soundingVoices.size();
+}
+
 inline void Division::triggerVoices(const unsigned long long &enabledStops, const unsigned long long &enabledKeys) {
     auto keysMaskLoop = enabledKeys;
     while (keysMaskLoop != 0) {
@@ -266,7 +277,7 @@ inline void Division::processVoices(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANN
         sounding.voice->process(voiceBuffer);
         divisionBuffer.addFrom(voiceBuffer);
         if (!sounding.held && sounding.voice->isOver()) {
-            voicePool->releaseVoice(sounding.voice);
+            finishedVoices.push_back(sounding.voice);
             sounding = soundingVoices.back();
             soundingVoices.pop_back();
         } else {

@@ -26,6 +26,7 @@
 
 Organ::Organ(const std::function<std::shared_ptr<RankWave>(const std::string &)> &getStopByName) {
     DivisionFactory::initFromJson(divisions, getStopByName, voicePool);
+    assert(divisions.size() <= DivisionRenderer::MAX_DIVISIONS);
 }
 
 void Organ::setDivisionNoteOn(const uint32_t division, const uint32_t note) {
@@ -138,17 +139,11 @@ Organ::GlobalPiston Organ::captureStateAsPiston() const {
 
 void Organ::process(float (&out)[BLOCK_SAMPLES]) {
     arm_fill_f32(0.0f, out, BLOCK_SAMPLES);
-    const static auto LEFT_BUFFER  = divisionFrameBuffer.getReadPointer(0);
-    const static auto RIGHT_BUFFER = divisionFrameBuffer.getReadPointer(1);
     generateTremulant();
     for (const auto &division : divisions) {
-        if (!division->process(divisionFrameBuffer, voiceFrameBuffer)) {
-            continue;
-        }
-        division->modulate(divisionFrameBuffer, tremulantFrameBuffer);
-        arm_add_f32(out, LEFT_BUFFER, out, BLOCK_FRAMES);
-        arm_add_f32(out + BLOCK_FRAMES, RIGHT_BUFFER, out + BLOCK_FRAMES, BLOCK_FRAMES);
+        division->prepare();
     }
+    divisionRenderer.render(divisions, tremulantFrameBuffer, out);
 }
 
 // TODO: Index, batch, vectorize

@@ -86,8 +86,10 @@ class Division {
     void                         recallPiston(const DivisionPiston &piston);
     [[nodiscard]] DivisionPiston captureStateAsPiston() const;
 
-    bool process(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer);
-    void modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &targetBuffer, const StaticAudioBuffer<BLOCK_FRAMES, 1U> &tremulantBuffer);
+    void                 prepare();
+    bool                 render(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &divisionBuffer, StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &voiceBuffer);
+    void                 modulate(StaticAudioBuffer<BLOCK_FRAMES, OUTPUT_CHANNELS> &targetBuffer, const StaticAudioBuffer<BLOCK_FRAMES, 1U> &tremulantBuffer);
+    [[nodiscard]] size_t getActiveVoiceCount() const;
 
   private:
     constexpr static auto TREMULANT_TARGET_LEVEL           = 0.5F; ///< Amplitude modulation level.
@@ -123,6 +125,7 @@ class Division {
     SmoothFloat                 tremulantLevel{ 0.0F, 0.0F, TREMULANT_TARGET_LEVEL, 0.1F };
     SmoothFloat                 swellGain{ 1.0F };
     std::vector<SoundingVoice>  soundingVoices{};
+    std::vector<Voice *>        finishedVoices{};
 
     LowPassFilter                         swellLowPassLeft{};
     LowPassFilter                         swellLowPassRight{};

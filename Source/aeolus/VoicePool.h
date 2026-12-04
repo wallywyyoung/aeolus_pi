@@ -20,11 +20,9 @@
 #pragma once
 
 #include "ObjectBuffer.h"
+#include "RealtimeWorker.h"
 #include "aeolus/Voice.h"
 #include <array>
-#include <atomic>
-#include <semaphore>
-#include <thread>
 #include <vector>
 
 class VoicePool {
@@ -32,7 +30,7 @@ class VoicePool {
     constexpr static size_t MAX_VOICES = 1024UZ;
 
     explicit VoicePool();
-    ~VoicePool();
+    ~VoicePool()                            = default;
     VoicePool(const VoicePool &)            = delete;
     VoicePool &operator=(const VoicePool &) = delete;
 
@@ -42,16 +40,13 @@ class VoicePool {
     [[nodiscard]] size_t activeCount() const noexcept;
 
   private:
+    constexpr static int                    CLEANER_THREAD_PRIORITY = 50;
     std::array<Voice, MAX_VOICES>           pool{};
     std::vector<Voice *>                    freeVoices;
     ObjectBuffer<Voice *, MAX_VOICES + 1UZ> used;
     ObjectBuffer<Voice *, MAX_VOICES + 1UZ> cleared;
     size_t                                  inUse{ 0UZ };
-    std::atomic<bool>                       clearing{ true };
-    std::counting_semaphore<>               wake{ 0 };
-    std::thread                             cleaner;
+    RealtimeWorker                          cleaner{ "aeolus-voices", CLEANER_THREAD_PRIORITY, [this] { clear(); } };
 
     void clear();
-
-    void stop();
 };

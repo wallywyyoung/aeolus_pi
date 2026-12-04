@@ -18,13 +18,10 @@
 // ----------------------------------------------------------------------------
 
 #include "StereoPartitionedConvolver.h"
-#include "RealtimeHelpers.h"
-#include "aeolus/utilities/SimdUtilities.h"
 #include <algorithm>
 #include <arm_neon.h>
 #include <cassert>
 #include <cmath>
-#include <stdexcept>
 
 static void multiplyAccumulatePackedSpectra(const float *a, const float *b, float *accumulated, const size_t size) {
     accumulated[0] += a[0] * b[0];
@@ -65,16 +62,11 @@ static uint32_t trimmedFrames(const IR &ir, const float decibels) {
     return kept;
 }
 
-StereoPartitionedConvolver::~StereoPartitionedConvolver() {
-    stop();
-}
-
 void StereoPartitionedConvolver::init(const IR &ir, const std::vector<uint32_t> &partitionFrames, const float trimDecibels, const bool useWorkerThread) {
     assert(!partitionFrames.empty() && partitionFrames.front() == PARTITION_FRAMES);
     assert(ir.getNumChannels() == OUTPUT_CHANNELS);
-    stop();
+    worker.reset();
     const auto irFrames = trimmedFrames(ir, trimDecibels);
-    onWorkerThread      = useWorkerThread;
     frameTime           = 0U;
     levels.clear();
     for (auto i = 0UZ; i < partitionFrames.size(); ++i) {
@@ -88,16 +80,8 @@ void StereoPartitionedConvolver::init(const IR &ir, const std::vector<uint32_t> 
         level->init({ ir.getReadPointer(0), ir.getReadPointer(1) }, i + 1U < partitionFrames.size() ? std::min(partitionFrames[i + 1U] * 2U, irFrames) : irFrames);
         levels.push_back(std::move(level));
     }
-    if (onWorkerThread && levels.size() > 1U) {
-        working = true;
-        worker  = std::thread([this] { work(); });
-#ifdef LINUX
-        constexpr auto REVERB_THREAD_PRIORITY = 60;
-        if (const auto realtime = makeRealtime(worker.native_handle(), "aeolus-reverb", REVERB_THREAD_PRIORITY, false); !realtime) {
-            stop();
-            throw std::runtime_error(realtime.error());
-        }
-#endif
+    if (useWorkerThread && levels.size() > 1U) {
+        worker.emplace("aeolus-reverb", REVERB_THREAD_PRIORITY, [this] { work(); });
     }
 }
 
@@ -130,8 +114,8 @@ void StereoPartitionedConvolver::process(ChannelsWriteable inputOutput) {
         }
         if (offset + PARTITION_FRAMES == level.partitionFrames) {
             level.submitted.store(block + 1U, std::memory_order_release);
-            if (onWorkerThread) {
-                wake.release();
+            if (worker) {
+                worker->wake();
             } else {
                 level.processNext();
             }
@@ -207,29 +191,14 @@ void StereoPartitionedConvolver::PartitionLevel::processNext() {
 }
 
 void StereoPartitionedConvolver::work() {
-    SimdUtilities::enableFlushToZero();
-    while (true) {
-        wake.acquire();
-        if (!working) {
-            return;
-        }
-        for (auto pending = true; pending;) {
-            pending = false;
-            for (auto i = 1UZ; i < levels.size(); ++i) {
-                if (auto &level = *levels[i]; level.completed.load(std::memory_order_relaxed) < level.submitted.load(std::memory_order_acquire)) {
-                    level.processNext();
-                    pending = true;
-                    break;
-                }
+    for (auto pending = true; pending;) {
+        pending = false;
+        for (auto i = 1UZ; i < levels.size(); ++i) {
+            if (auto &level = *levels[i]; level.completed.load(std::memory_order_relaxed) < level.submitted.load(std::memory_order_acquire)) {
+                level.processNext();
+                pending = true;
+                break;
             }
         }
-    }
-}
-
-void StereoPartitionedConvolver::stop() {
-    if (worker.joinable()) {
-        working = false;
-        wake.release();
-        worker.join();
     }
 }

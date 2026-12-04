@@ -19,14 +19,14 @@
 
 #pragma once
 
+#include "RealtimeWorker.h"
 #include "aeolus/IR.h"
 #include <arm_math.h>
 #include <array>
 #include <atomic>
 #include <memory>
-#include <semaphore>
+#include <optional>
 #include <span>
-#include <thread>
 #include <vector>
 
 class StereoPartitionedConvolver {
@@ -35,8 +35,8 @@ class StereoPartitionedConvolver {
     using ChannelsReadOnly                     = std::array<std::span<const float>, OUTPUT_CHANNELS>;
     using ChannelsWriteable                    = std::array<std::span<float>, OUTPUT_CHANNELS>;
 
-    StereoPartitionedConvolver() = default;
-    ~StereoPartitionedConvolver();
+    StereoPartitionedConvolver()                                              = default;
+    ~StereoPartitionedConvolver()                                             = default;
     StereoPartitionedConvolver(const StereoPartitionedConvolver &)            = delete;
     StereoPartitionedConvolver &operator=(const StereoPartitionedConvolver &) = delete;
 
@@ -75,8 +75,9 @@ class StereoPartitionedConvolver {
         void processNext();
     };
 
+    static constexpr auto REVERB_THREAD_PRIORITY = 60;
+
     void work();
-    void stop();
 
     static_assert(PARTITION_FRAMES * sizeof(float) % CACHE_LINE_BYTES == 0);
     alignas(CACHE_LINE_BYTES) std::array<std::array<float, PARTITION_FRAMES>, OUTPUT_CHANNELS> inTemp{};
@@ -84,8 +85,5 @@ class StereoPartitionedConvolver {
     std::vector<std::unique_ptr<PartitionLevel>> levels{};
     uint64_t                                     frameTime{ 0U };
     std::atomic<uint64_t>                        lateBlocks{ 0U };
-    bool                                         onWorkerThread{ false };
-    std::thread                                  worker;
-    std::atomic<bool>                            working{ false };
-    std::counting_semaphore<>                    wake{ 0 };
+    std::optional<RealtimeWorker>                worker{};
 };

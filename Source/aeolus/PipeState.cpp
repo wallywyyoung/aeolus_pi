@@ -63,9 +63,9 @@ void PipeState::playMono(std::array<float, BLOCK_FRAMES> &out) {
     } else {
         auto detuneStep = 0.0f;
         if (envelopeState == ATTACK) {
-            static std::random_device             rnd;
-            static std::mt19937                   gen(rnd());
-            static std::uniform_real_distribution dist(-0.5f, 0.5f);
+            static thread_local std::random_device             rnd;
+            static thread_local std::mt19937                   gen(rnd());
+            static thread_local std::uniform_real_distribution dist(-0.5f, 0.5f);
             pitchWander += instability * WANDER_RATE_PER_BLOCK * (WANDER_SPAN * instability * dist(gen) - pitchWander);
             detuneStep = pitchWander * static_cast<float>(sampleStep);
         } else { // RELEASE
